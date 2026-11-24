@@ -1,0 +1,20 @@
+modules:
+  jira:globalPage:
+    - key: echo-hello-world-global-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: echo
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/1946ccee-21b0-4381-8546-7a10e08c5006
