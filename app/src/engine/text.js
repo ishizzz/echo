@@ -63,8 +63,7 @@ export const KEY_PATTERN = /\b[A-Z][A-Z0-9_]+-\d+\b/g;
 const HEDGE = /\b(roughly|approximately|approx|about|around|should|could|might|may|expected|expect|likely|probably|assum\w*|believe|extrapolat\w*|back-of-envelope|guess\w*|estimated)\b|~/i;
 const ABSOLUTE = /\b(verified|confirmed|guaranteed|proven|definitely|zero|all|every|fully|always|never)\b/i;
 const UNTESTED = /\b(not|never)\s+(been\s+)?(executed|tested|run|measured|verified|load tested)\b|\bno\s+(load\s+)?tests?\s+(has|have)\s+been\b|\bwere not executed\b/i;
-const MEASUREMENT = /\b(peak|measured|observed|recorded|p\d{2}|latency|error rate|passed|failed|found|reconciliation|benchmark(ed)?|sign-off)\b/i;
-const PASS = /\b(passed|succeeded|successful|verified for|no errors|0 errors|all checks)\b/i;
+const PASS = /\b(passed|succeeded|successful|verified for|no errors|0 errors|all checks|without (errors|failures|discrepancies))\b/i;
 const FAILURE = /\b(fail(ed|ure|ures)?|errors?|mismatch(es)?|missing|lost|incident|defects?|regressions?|outage|discrepanc(y|ies))\b/i;
 const CLAIM_VERB = /\b(supports?|handles?|scales?|works?|complete[ds]?|done|verified|tested|passed|guarantee[ds]?|zero|ready|compatible|secure[ds]?)\b/i;
 // Only an explicit marker at the start of a line, so "Synthetic monitoring shows..." is kept.
@@ -74,9 +73,20 @@ const NEGATION = /\b(not|cannot|can't|doesn't|don't|isn't|aren't|won't|no longer
 // Failures that were retried or fixed are noted, but don't contradict a claim.
 const RECOVERED = /\b(flaky|flakiness|intermittent|transient|retried|on retry|(passed|succeeded) on (re-?run|retry)|since (fixed|resolved)|was (fixed|resolved))\b/i;
 
-// Comparison words just before a number: "under 200 ms" is an upper bound, "at least 5k" a lower bound.
-const MAX_BOUND = /(under|below|less than|at most|up to|no more than|not exceeding|within|<=?|≤)\s*$/;
-const MIN_BOUND = /(at least|over|more than|exceeds?|exceeding|minimum of|>=?|≥)\s*$/;
+// Comparison words just before a number, checked in order so "no more than" wins over "more than".
+// [pattern, bound, strict]: "under 200 ms" is a strict upper bound, "at least 5k" an inclusive lower bound.
+const COMPARATORS = [
+  [/(no more than|not more than|at most|up to|not exceeding|within|maximum of|<=|≤)\s*$/, 'max', false],
+  [/(at least|no less than|not less than|no fewer than|minimum of|>=|≥)\s*$/, 'min', false],
+  [/(under|below|less than|fewer than|<)\s*$/, 'max', true],
+  [/(over|above|more than|exceeds?|exceeding|>)\s*$/, 'min', true],
+];
+// Goals and requirements, not statements of fact.
+const TARGET = /\b(must|shall|needs? to|required to|is required|requirements?|target(s|ed)?|goals?|aims? to|plan(s|ned)? to|slo|by (q[1-4]|ga|launch|go-live|the end of|end of)|next (quarter|release|sprint|year))\b/i;
+// Observation wording: the sentence reports something that was measured or checked.
+const OBSERVED = /\b(measured|observed|recorded|found|logged|benchmarked|reproduced)\b|\bpeak(ed)?\b[^.\d]{0,12}\d|\b\d[\d,]*\s+(of|out of)\s+\d/i;
+// Failure words that are negated ("without discrepancies", "no errors") are not failures.
+const NO_FAILURE = /\b(no|without|zero)\s+(\w+\s+){0,2}?(fail(ed|ures?)?|errors?|mismatch(es)?|missing|lost|incidents?|defects?|regressions?|outages?|discrepanc(y|ies)|loss)\b/gi;
 // Percentages of bad things are lower-is-better; other percentages (uptime, coverage) higher-is-better.
 const BAD_PERCENT = /\b(error|failure|loss|drop|churn|bounce|cpu|memory|timeout)s?\b/i;
 
@@ -115,9 +125,9 @@ export function tokens(text) {
 // Whether a bigger number is better for this unit in this sentence.
 const lowerIsBetter = (unit, sentence) => unit === 'ms' || (unit === 'percent' && BAD_PERCENT.test(sentence));
 
-// Finds numbers that carry a unit, e.g. "50k concurrent users" -> { value: 50000, unit: 'users', bound: 'min' }.
-// bound says how the claim is meant: 'min' (at least this much) or 'max' (no more than this).
-// An explicit comparison word wins; otherwise the unit decides.
+// Finds numbers that carry a unit, e.g. "50k concurrent users" -> { value: 50000, unit: 'users', bound: 'min', strict: false }.
+// bound: 'min' (at least) or 'max' (at most). strict: the limit itself does not count ("under", "more than").
+// An explicit comparison word wins; otherwise the unit decides, inclusive.
 export function quantities(text) {
   const found = [];
   const re = /(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?(?![\w])\s*/g;
@@ -127,15 +137,9 @@ export function quantities(text) {
     const unit = UNITS.find(([pattern]) => pattern.test(rest))?.[1];
     if (!unit) continue;
     const before = text.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
-    const bound = MAX_BOUND.test(before)
-      ? 'max'
-      : MIN_BOUND.test(before)
-        ? 'min'
-        : lowerIsBetter(unit, text)
-          ? 'max'
-          : 'min';
+    const [, bound, strict] = COMPARATORS.find(([p]) => p.test(before)) ?? [null, lowerIsBetter(unit, text) ? 'max' : 'min', false];
     const multiplier = { k: 1e3, m: 1e6 }[m[2]?.toLowerCase()] ?? 1;
-    found.push({ value: Number(m[1].replace(/,/g, '')) * multiplier, unit, bound, text: m[0].trim() });
+    found.push({ value: Number(m[1].replace(/,/g, '')) * multiplier, unit, bound, strict, text: m[0].trim() });
   }
   return found;
 }
@@ -151,17 +155,19 @@ export function certainty(text) {
 
 export const CERTAINTY_RANK = { low: 0, medium: 1, high: 2 };
 
-// A failure sentence whose only numbers are zero ("Error rate 0.0%") is not a failure.
+// A failure sentence whose only numbers are zero ("Error rate 0.0%") is not a failure. Nor is "without errors".
 export function isFailure(text) {
+  text = text.replace(NO_FAILURE, ' ');
   if (!FAILURE.test(text)) return false;
   const nums = (text.match(/\d[\d,.]*/g) ?? []).map((n) => Number(n.replace(/,/g, '')));
   return !(nums.length && nums.every((n) => n === 0));
 }
 
+export const isTarget = (text) => TARGET.test(text);
+export const isObservation = (text) => OBSERVED.test(text);
 export const isRecovered = (text) => RECOVERED.test(text);
 export const isNegated = (text) => NEGATION.test(text);
 export const isUntested = (text) => UNTESTED.test(text);
-export const isMeasurement = (text) => MEASUREMENT.test(text);
 export const isPass = (text) => PASS.test(text);
 export const hasClaimVerb = (text) => CLAIM_VERB.test(text);
 

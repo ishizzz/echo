@@ -1,0 +1,28 @@
+{
+  "input": "data/sample/release-readiness.json",
+  "heldOut": false,
+  "statements": [
+    { "id": "cap-est", "issue": "S2", "match": "should handle roughly 50k", "kind": "assertion" },
+    { "id": "cap-untested", "issue": "S2", "match": "No load test has been run", "kind": "limitation" },
+    { "id": "cap-infra", "issue": "S3", "match": "supports 50k concurrent users", "kind": "assertion" },
+    { "id": "cap-faq", "issue": "S4", "match": "supports 50,000 concurrent users", "kind": "assertion" },
+    { "id": "load-peak", "issue": "S5", "match": "Peak load: 30,000", "kind": "measurement" },
+    { "id": "load-errors", "issue": "S5", "match": "Error rate 0.0%", "kind": "measurement" },
+    { "id": "load-untested", "issue": "S5", "match": "were not executed", "kind": "limitation" },
+    { "id": "cap-verified", "issue": "S6", "match": "Platform scales to 50,000", "kind": "assertion" },
+    { "id": "load-done", "issue": "S6", "match": "Load testing: done", "kind": "assertion" },
+    { "id": "sso", "issue": "S7", "match": "SSO login works", "kind": "assertion" },
+    { "id": "sso-suite", "issue": "S8", "match": "214 of 214 checks passed", "kind": "measurement" },
+    { "id": "sso-manual", "issue": "S8", "match": "Manual QA sign-off", "kind": "measurement" },
+    { "id": "migration", "issue": "S9", "match": "reconciled without discrepancies", "kind": "assertion" },
+    { "id": "incident-summary", "issue": "S10", "match": "Incident: payment amount mismatches", "kind": "measurement" },
+    { "id": "incident-found", "issue": "S10", "match": "found 12 payment records", "kind": "measurement" }
+  ],
+  "claims": [
+    { "name": "Capacity", "members": ["cap-est", "cap-infra", "cap-faq", "cap-verified"], "verdict": "unverified",
+      "roles": { "S2": "origin", "S3": "strengthens", "S4": "repeats", "S6": "strengthens", "S5": "evidence" } },
+    { "name": "Load testing done", "members": ["load-done"], "verdict": "supported", "roles": { "S6": "origin", "S5": "evidence" } },
+    { "name": "SSO", "members": ["sso"], "verdict": "supported", "roles": { "S7": "origin", "S8": "evidence" } },
+    { "name": "Migration", "members": ["migration"], "verdict": "contradicted", "roles": { "S9": "origin", "S10": "evidence" } }
+  ]
+}

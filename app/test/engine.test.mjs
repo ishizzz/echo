@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { auditIssues } from '../src/engine/index.js';
 import { similarity } from '../src/engine/match.js';
+import { extractClaims, validateClaim } from '../src/engine/claim.js';
 import { certainty, cleanForDisplay, isFailure, quantities, sentences, tokens } from '../src/engine/text.js';
 import { loadIssues } from './fixtures/sampleIssues.mjs';
 
@@ -214,4 +215,114 @@ test('unrelated topics are not chained into one group', () => {
     assert.ok(topic, claim.text);
     assert.ok(claim.provenance.every((p) => p.quote.includes(topic)), `mixed topics in "${claim.text}"`);
   }
+});
+
+// Requirements round 2: boundaries, polarity, targets, content-based evidence, exposure, schema.
+
+test('comparison words set bound and strictness', () => {
+  const b = (t) => quantities(t).map(({ bound, strict }) => [bound, strict]);
+  assert.deepEqual(b('under 200 ms'), [['max', true]]);
+  assert.deepEqual(b('at most 200 ms'), [['max', false]]);
+  assert.deepEqual(b('no more than 200 ms'), [['max', false]]);
+  assert.deepEqual(b('more than 5,000 users'), [['min', true]]);
+  assert.deepEqual(b('at least 5,000 users'), [['min', false]]);
+  assert.deepEqual(b('no less than 5,000 users'), [['min', false]]);
+  assert.deepEqual(b('handles 5,000 users'), [['min', false]]);
+});
+
+test('boundary values: strict bounds exclude the limit, inclusive bounds include it', () => {
+  const cases = [
+    ['API p95 latency under 200 ms', '200 ms', 'contradicted'],
+    ['API p95 latency under 200 ms', '199 ms', 'supported'],
+    ['API p95 latency at most 200 ms', '200 ms', 'supported'],
+    ['API p95 latency at most 200 ms', '201 ms', 'contradicted'],
+    ['API handles more than 5,000 users', '5,000 users', 'unverified'],
+    ['API handles more than 5,000 users', '5,001 users', 'supported'],
+    ['API handles at least 5,000 users', '5,000 users', 'supported'],
+    ['API handles at least 5,000 users', '4,999 users', 'unverified'],
+  ];
+  for (const [claim, measured, status] of cases) {
+    const audit = auditIssues([issue('XX-1', claim), issue('XX-2', 'API load test', `API measured at ${measured} for XX-1.`)]);
+    assert.equal(audit.claims[0].status, status, `${claim} vs ${measured}`);
+  }
+});
+
+test('negated statements are kept as structured claims with negative polarity', () => {
+  const audit = auditIssues([issue('XX-1', 'Limits', 'The API does not support 10k rps.')], { includeStatements: true });
+  assert.equal(audit.statements[0].polarity, 'negated');
+  assert.equal(audit.statements[0].kind, 'assertion');
+  assert.deepEqual(audit.negated, [{ members: ['XX-1#1'], keys: ['XX-1'], text: 'The API does not support 10k rps.' }]);
+});
+
+test('disagreement between issues is a dispute, not an empirical contradiction', () => {
+  const claim = issue('XX-1', 'API spec', 'The API supports 10k rps.');
+  const denial = issue('XX-2', 'API review', 'The API does not support 10k rps, see XX-1.');
+  const disputed = auditIssues([claim, denial]);
+  assert.equal(disputed.claims[0].status, 'disputed');
+  assert.deepEqual(disputed.claims[0].disputedBy, ['XX-2']);
+  assert.ok(disputed.claims[0].provenance.some((p) => p.id === 'XX-2' && p.role === 'disputes'));
+
+  // Evidence decides; the dispute stays visible in the verdict.
+  const measured = auditIssues([claim, denial, issue('XX-3', 'API load test', 'API peaked at 12,000 rps for XX-1.')]);
+  assert.equal(measured.claims[0].status, 'supported');
+  assert.match(measured.claims[0].verdict, /Also disputed: XX-2 says otherwise/);
+});
+
+test('targets and requirements are listed, not audited as facts', () => {
+  const audit = auditIssues([issue('XX-1', 'Goals', 'The API must handle 10k rps by Q3.\nThe system should support 100k users by Q3.')]);
+  assert.deepEqual(audit.claims, []);
+  assert.equal(audit.targets.length, 2);
+  // A hedged estimate is still an assertion, not a target.
+  assert.equal(extractClaims(issue('XX-2', 'Estimate', 'The cluster should handle roughly 50k users.'))[0].kind, 'assertion');
+});
+
+test('evidence is recognized from sentence content, not the summary', () => {
+  const claim = issue('XX-1', 'API handles 5,000 rps');
+  const notes = auditIssues([claim, issue('XX-2', 'Tuesday notes', 'API peaked at 6,000 rps in the run for XX-1.')]);
+  assert.equal(notes.claims[0].status, 'supported');
+  assert.equal(notes.stats.evidence, 1);
+
+  // A "results" summary with only an opinion in it is not evidence.
+  const retro = auditIssues([claim, issue('XX-2', 'Retro results', 'Team agrees the API handles 5,000 rps, see XX-1.')]);
+  assert.equal(retro.stats.evidence, 0);
+  assert.equal(retro.claims[0].status, 'unsupported');
+});
+
+test('claims without evidence are shown, not hidden', () => {
+  const audit = auditIssues([issue('XX-1', 'Search', 'Search works offline.')]);
+  assert.equal(audit.claims.length, 1);
+  assert.equal(audit.claims[0].status, 'unsupported');
+  assert.equal(audit.stats.noEvidence, 1);
+});
+
+test('negated failure words are not failures', () => {
+  assert.equal(isFailure('All payment records reconciled without discrepancies.'), false);
+  assert.equal(isFailure('Run completed with no errors.'), false);
+  assert.equal(isFailure('Found 3 errors.'), true);
+});
+
+test('every extracted claim matches the schema, and a custom extractor can replace the rules', () => {
+  for (const i of loadIssues()) for (const c of extractClaims(i)) assert.deepEqual(validateClaim(c), [], c.text);
+  assert.ok(validateClaim({ id: 'x' }).length > 0);
+
+  const custom = (i) => [
+    {
+      id: `${i.key}#ai`,
+      issueKey: i.key,
+      field: 'description',
+      text: 'Exports finish in under 30 ms.',
+      kind: 'assertion',
+      polarity: 'affirmed',
+      quantities: [{ value: 30, unit: 'ms', bound: 'max', strict: true, text: '30' }],
+      certainty: { level: 'medium', cue: null },
+      outcome: null,
+      refs: [],
+      extractor: 'test-double',
+    },
+    { id: 'broken' },
+  ];
+  const audit = auditIssues([issue('XX-1', 'Anything')], { extractor: custom, includeStatements: true });
+  assert.equal(audit.claims[0].text, 'Exports finish in under 30 ms.');
+  assert.equal(audit.statements[0].extractor, 'test-double');
+  assert.equal(audit.stats.invalid, 1);
 });

@@ -1,0 +1,35 @@
+{
+  "input": "data/eval/pipeline-cutover.json",
+  "heldOut": true,
+  "statements": [
+    { "id": "cap-est", "issue": "D2", "match": "we expect the new ingest service", "kind": "assertion" },
+    { "id": "cap-untested", "issue": "D2", "match": "not run a full-volume test", "kind": "limitation" },
+    { "id": "cap-repeat", "issue": "D3", "match": "processes 8,000 records per second", "kind": "assertion" },
+    { "id": "cap-proven", "issue": "D4", "match": "proven to handle 8k", "kind": "assertion" },
+    { "id": "rollback", "issue": "D4", "match": "Rollback takes under 15 minutes", "kind": "assertion" },
+    { "id": "soak-throughput", "issue": "D5", "match": "measured at 6,500 records", "kind": "measurement" },
+    { "id": "soak-latency", "issue": "D5", "match": "p95 latency measured at 240 ms", "kind": "measurement" },
+    { "id": "soak-flaky", "issue": "D5", "match": "flaky connector test", "kind": "measurement" },
+    { "id": "soak-untested", "issue": "D5", "match": "load was not tested", "kind": "limitation" },
+    { "id": "latency", "issue": "D6", "match": "latency is under 250 ms", "kind": "assertion" },
+    { "id": "dashboard", "issue": "D7", "match": "at most 2,000 ms", "kind": "assertion" },
+    { "id": "dash-measured", "issue": "D8", "match": "Dashboard p95 measured", "kind": "measurement" },
+    { "id": "export-failed", "issue": "D8", "match": "Export job failed", "kind": "measurement" },
+    { "id": "schema", "issue": "D9", "match": "rejects 100% of malformed", "kind": "assertion" },
+    { "id": "schema-denied", "issue": "D10", "match": "does not reject malformed", "kind": "assertion", "polarity": "negated" },
+    { "id": "goal-throughput", "issue": "D11", "match": "must sustain 20,000", "kind": "target" },
+    { "id": "goal-freshness", "issue": "D11", "match": "freshness should stay under 5 minutes", "kind": "target" },
+    { "id": "dedup", "issue": "D12", "match": "completes without errors", "kind": "assertion" },
+    { "id": "dedup-dupes", "issue": "D13", "match": "312 duplicate records", "kind": "measurement" },
+    { "id": "cap-paraphrase", "issue": "D14", "match": "absorb eight thousand rows", "kind": "assertion" }
+  ],
+  "claims": [
+    { "name": "Ingest capacity", "members": ["cap-est", "cap-repeat", "cap-proven", "cap-paraphrase"], "verdict": "unverified",
+      "roles": { "D2": "origin", "D3": "strengthens", "D4": "strengthens", "D14": "origin", "D5": "evidence" } },
+    { "name": "Rollback time", "members": ["rollback"], "verdict": "unsupported", "roles": { "D4": "origin" } },
+    { "name": "Ingest latency", "members": ["latency"], "verdict": "supported", "roles": { "D6": "origin", "D5": "evidence" } },
+    { "name": "Dashboard latency", "members": ["dashboard"], "verdict": "supported", "roles": { "D7": "origin", "D8": "evidence" } },
+    { "name": "Schema validation", "members": ["schema", "schema-denied"], "verdict": "disputed", "roles": { "D9": "origin", "D10": "disputes" } },
+    { "name": "Dedup", "members": ["dedup"], "verdict": "contradicted", "roles": { "D12": "origin", "D13": "evidence" } }
+  ]
+}

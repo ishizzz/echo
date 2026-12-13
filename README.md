@@ -16,3 +16,13 @@ Assumption and evidence auditor for Jira. Flags claims treated as fact without s
 ```bash
 npm test
 ```
+
+## Evaluation
+
+Scores the engine against hand-labeled scenarios. Inputs are in `data/sample` and `data/eval`; expected labels are in `data/annotated`.
+
+```bash
+npm run evaluate
+```
+
+Reports extraction and grouping precision/recall, verdict accuracy, provenance accuracy and abstention rate.

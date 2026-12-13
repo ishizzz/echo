@@ -4,45 +4,57 @@ import { tokens } from './text.js';
 const fmt = (n) => n.toLocaleString('en-US');
 
 // The strictest claim per unit and direction: the biggest "at least", the smallest "at most".
+// At the same value, a strict bound ("more than 5k") is stricter than an inclusive one ("at least 5k").
 function claimedQuantities(assertions) {
   const out = {};
   for (const a of assertions) {
     for (const q of a.quantities) {
       const id = `${q.unit}:${q.bound}`;
-      const prev = out[id]?.value;
-      const stricter = prev === undefined || (q.bound === 'min' ? q.value > prev : q.value < prev);
-      if (stricter) out[id] = { unit: q.unit, bound: q.bound, value: q.value };
+      const prev = out[id];
+      const tighter = q.bound === 'min' ? q.value > prev?.value : q.value < prev?.value;
+      if (!prev || tighter || (q.value === prev.value && q.strict && !prev.strict)) {
+        out[id] = { unit: q.unit, bound: q.bound, strict: q.strict, value: q.value };
+      }
     }
   }
   return Object.values(out);
 }
 
+const phrase = ({ bound, strict, value, unit }) =>
+  `${{ min: strict ? 'more than' : 'at least', max: strict ? 'under' : 'at most' }[bound]} ${fmt(value)} ${unit}`;
+
 // Checks one claimed number against the evidence. Returns supported, partial, violated or unmeasured.
 function checkQuantity(claim, evidence) {
-  const { unit, bound, value } = claim;
+  const { unit, bound, strict, value } = claim;
   const measured = evidence.flatMap((e) => e.measurements.filter((m) => m.unit === unit).map((m) => ({ ...m, key: e.key })));
-  if (!measured.length) return { result: 'unmeasured', note: `Claims ${fmt(value)} ${unit}, but no evidence measures ${unit}.` };
+  if (!measured.length) return { result: 'unmeasured', note: `Claims ${phrase(claim)}, but no evidence measures ${unit}.` };
 
   if (bound === 'min') {
-    // "At least X": the best measurement must reach X.
+    // "At least X": the best measurement must reach X ("more than X": must pass it).
     const best = measured.reduce((a, b) => (b.value > a.value ? b : a));
-    if (best.value >= value) return { result: 'supported', key: best.key };
+    if (strict ? best.value > value : best.value >= value) return { result: 'supported', key: best.key };
     const pct = Math.round((best.value / value) * 100);
     return {
       result: 'partial',
       key: best.key,
       coverage: pct,
-      note: `${best.key} measured ${fmt(best.value)} ${unit}, ${pct}% of the claimed ${fmt(value)}. Nothing measured at ${fmt(value)}.`,
+      note:
+        best.value === value
+          ? `${best.key} measured exactly ${fmt(value)} ${unit}, but the claim is ${phrase(claim)}.`
+          : `${best.key} measured ${fmt(best.value)} ${unit}, ${pct}% of the claimed ${fmt(value)}. Nothing measured at ${fmt(value)}.`,
     };
   }
 
-  // "At most X": the worst measurement must stay within X.
+  // "At most X": the worst measurement must stay within X ("under X": must stay below it).
   const worst = measured.reduce((a, b) => (b.value > a.value ? b : a));
-  if (worst.value <= value) return { result: 'supported', key: worst.key };
+  if (strict ? worst.value < value : worst.value <= value) return { result: 'supported', key: worst.key };
   return {
     result: 'violated',
     key: worst.key,
-    note: `${worst.key} measured ${fmt(worst.value)} ${unit}, above the claimed limit of ${fmt(value)} ${unit}.`,
+    note:
+      worst.value === value
+        ? `${worst.key} measured exactly ${fmt(value)} ${unit}, but the claim is ${phrase(claim)}.`
+        : `${worst.key} measured ${fmt(worst.value)} ${unit}, above the claimed limit of ${fmt(value)} ${unit}.`,
   };
 }
 

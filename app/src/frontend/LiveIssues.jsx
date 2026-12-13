@@ -178,11 +178,11 @@ const LiveIssues = () => {
           <Heading size="medium">Audit: {audit.audit.scope}</Heading>
           <Text>
             Analyzed {audit.audit.stats.issues} issues: {audit.audit.stats.assertions} claim statements,{' '}
-            {audit.audit.stats.evidence} evidence issues. {audit.audit.claims.length} claims shown
-            {audit.audit.stats.otherClaims ? `, ${audit.audit.stats.otherClaims} minor ones hidden` : ''}
+            {audit.audit.stats.evidence} evidence issues. {audit.audit.claims.length} claims,{' '}
+            {audit.audit.stats.noEvidence} with no matching evidence
             {audit.truncated ? '. Issue limit reached, so some issues were not analyzed' : ''}.
           </Text>
-          {audit.audit.claims.length ? (
+          {audit.audit.claims.length || audit.audit.targets.length || audit.audit.negated.length ? (
             <AuditView audit={audit.audit} />
           ) : (
             <EmptyState header="No claims found" description="No statements with numbers or claim language were found." />

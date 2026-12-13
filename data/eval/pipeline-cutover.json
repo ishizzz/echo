@@ -1,0 +1,27 @@
+{
+  "name": "Pipeline v3 cutover",
+  "note": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+  "issues": [
+    { "id": "D1", "type": "Epic", "summary": "Data pipeline v3 cutover", "description": ["Track work to move nightly ingestion to pipeline v3."] },
+    { "id": "D2", "type": "Task", "summary": "Throughput sizing for pipeline v3", "description": ["Based on a quick spike, we expect the new ingest service to process about 8,000 records per second.", "We have not run a full-volume test yet."] },
+    { "id": "D3", "type": "Story", "summary": "Configure ingest autoscaling", "description": ["The ingest service processes 8,000 records per second, per the sizing in {{D2}}."] },
+    { "id": "D4", "type": "Story", "summary": "Cutover runbook", "description": ["Pipeline v3 is proven to handle 8k records per second (see {{D3}}).", "Rollback takes under 15 minutes."] },
+    { "id": "D5", "type": "Task", "summary": "Ingest soak test, week 1", "description": ["Sustained ingest throughput measured at 6,500 records per second over 4 hours.", "Ingest p95 latency measured at 240 ms.", "One flaky connector test failed once and passed on retry.", "The full 8,000 records per second load was not tested."] },
+    { "id": "D6", "type": "Story", "summary": "Ingest latency SLO", "description": ["Ingest p95 latency is under 250 ms."] },
+    { "id": "D7", "type": "Story", "summary": "Dashboard performance", "description": ["Dashboard queries return in at most 2,000 ms."] },
+    { "id": "D8", "type": "Task", "summary": "Analyst notes from soak week", "description": ["Dashboard p95 measured at 2,000 ms during the soak run.", "Export job failed twice on Tuesday due to a disk quota."] },
+    { "id": "D9", "type": "Story", "summary": "Schema validation", "description": ["Schema validation rejects 100% of malformed records."] },
+    { "id": "D10", "type": "Task", "summary": "Validation review", "description": ["Schema validation does not reject malformed records with nested nulls, see {{D9}}."] },
+    { "id": "D11", "type": "Story", "summary": "Q3 goals", "description": ["Pipeline v3 must sustain 20,000 records per second by Q3.", "Data freshness should stay under 5 minutes by launch."] },
+    { "id": "D12", "type": "Task", "summary": "Deduplication check", "description": ["Dedup job completes without errors on the full backfill."] },
+    { "id": "D13", "type": "Bug", "summary": "Duplicate events after backfill", "description": ["Backfill produced 312 duplicate records in the events table after {{D12}}."] },
+    { "id": "D14", "type": "Story", "summary": "Ingest tier notes", "description": ["The ingestion tier can absorb eight thousand rows a second."] }
+  ],
+  "links": [
+    { "from": "D3", "to": "D2", "type": "Relates" },
+    { "from": "D4", "to": "D3", "type": "Relates" },
+    { "from": "D5", "to": "D3", "type": "Relates" },
+    { "from": "D10", "to": "D9", "type": "Relates" },
+    { "from": "D13", "to": "D12", "type": "Blocks" }
+  ]
+}

@@ -1,68 +1,50 @@
-// Stage 1: pull assertions and evidence out of normalized Jira issues.
-import {
-  certainty,
-  hasClaimVerb,
-  isFailure,
-  isMeasurement,
-  isNegated,
-  isPass,
-  isRecovered,
-  isUntested,
-  quantities,
-  references,
-  sentences,
-  tokens,
-} from './text.js';
+// Stage 1: turn issues into structured claims, then into the sets the later stages use.
+// The extractor is pluggable: any function issue -> Claim[] (see claim.js) can replace the rules.
+import { extractClaims, validateClaim } from './claim.js';
+import { tokens } from './text.js';
 
-// Issues whose summary reads like a report are treated as evidence, not assertions.
-const REPORT = /\b(results?|report|incident|post-?mortem|reconciliation|benchmark|test run|sign-?off)\b/i;
-
-export const isReport = (issue) => REPORT.test(issue.summary ?? '');
-
-export function extract(issues) {
-  const assertions = [];
-  const evidence = [];
-  const untested = {};
-  let negated = 0;
-
+export function extract(issues, extractor = extractClaims) {
+  const statements = [];
+  let invalid = 0;
   for (const issue of issues) {
-    const summary = issue.summary ?? '';
-    const refs = references(`${summary} ${issue.description ?? ''}`).filter((k) => k !== issue.key);
-    const lines = sentences(issue.description);
-
-    if (isReport(issue)) {
-      const measured = lines.filter((s) => isMeasurement(s) && !isUntested(s));
-      const failing = [summary, ...lines].filter(isFailure);
-      evidence.push({
-        key: issue.key,
-        refs,
-        tokens: tokens([summary, ...lines].join(' ')),
-        measurements: measured.flatMap((s) => quantities(s).map((q) => ({ ...q, sentence: s }))),
-        limitations: lines.filter(isUntested),
-        failures: failing.filter((s) => !isRecovered(s)),
-        recovered: failing.filter(isRecovered),
-        passes: lines.filter(isPass),
-        sentences: lines,
-      });
-      continue;
+    for (const claim of extractor(issue)) {
+      if (validateClaim(claim).length) invalid += 1;
+      else statements.push(claim);
     }
-
-    [summary, ...lines].forEach((text, i) => {
-      if (isUntested(text)) {
-        (untested[issue.key] ??= []).push(text);
-        return;
-      }
-      const qs = quantities(text);
-      const toks = tokens(text);
-      if (!(qs.length || hasClaimVerb(text)) || toks.size === 0) return;
-      // "does not support 10k rps" is not a claim that it does. Skipped, but counted.
-      if (isNegated(text)) {
-        negated += 1;
-        return;
-      }
-      assertions.push({ id: `${issue.key}#${i}`, key: issue.key, text, tokens: toks, quantities: qs, certainty: certainty(text), refs });
-    });
   }
 
-  return { assertions, evidence, untested, negated };
+  const byIssue = Map.groupBy(statements, (c) => c.issueKey);
+  const assertions = [];
+  const evidence = [];
+  const targets = [];
+  const untested = {};
+
+  for (const issue of issues) {
+    const own = byIssue.get(issue.key) ?? [];
+    const of = (kind) => own.filter((c) => c.kind === kind);
+    const limitations = of('limitation').map((c) => c.text);
+
+    for (const c of of('assertion')) assertions.push({ ...c, key: c.issueKey, tokens: tokens(c.text) });
+    for (const c of of('target')) targets.push(c);
+
+    // Any issue with a measured result is evidence, whatever its summary says.
+    const measured = of('measurement');
+    if (measured.length) {
+      evidence.push({
+        key: issue.key,
+        refs: measured[0].refs,
+        tokens: tokens([issue.summary, ...measured.map((c) => c.text), ...limitations].join(' ')),
+        measurements: measured.flatMap((c) => c.quantities.map((q) => ({ ...q, sentence: c.text }))),
+        limitations,
+        failures: measured.filter((c) => c.outcome === 'fail').map((c) => c.text),
+        recovered: measured.filter((c) => c.outcome === 'recovered').map((c) => c.text),
+        passes: measured.filter((c) => c.outcome === 'pass').map((c) => c.text),
+        sentences: measured.map((c) => c.text),
+      });
+    } else if (limitations.length) {
+      untested[issue.key] = limitations;
+    }
+  }
+
+  return { statements, assertions, evidence, targets, untested, invalid };
 }

@@ -8,6 +8,7 @@ const STATUS = {
   unverified: { label: 'Not verified', appearance: 'moved' },
   unsupported: { label: 'Unsupported', appearance: 'new' },
   contradicted: { label: 'Contradicted', appearance: 'removed' },
+  disputed: { label: 'Disputed', appearance: 'moved' },
 };
 
 const DIMENSIONS = [
@@ -41,6 +42,7 @@ const ROLES = {
   repeats: { label: 'Repeats', appearance: 'default' },
   strengthens: { label: 'Strengthens', appearance: 'moved' },
   evidence: { label: 'Independent evidence', appearance: 'success' },
+  disputes: { label: 'Disputes', appearance: 'removed' },
 };
 
 const statusLozenge = (status, isBold = false) => (
@@ -143,7 +145,28 @@ const AuditView = ({ audit }) => (
     {audit.claims.map((claim) => (
       <ClaimCard key={claim.id} claim={claim} />
     ))}
+
+    <NotAudited title="Goals and requirements (not audited as facts)" items={audit.targets} />
+    <NotAudited
+      title="Negative statements (not audited)"
+      items={audit.negated?.map((n) => ({ key: n.keys.join(', '), text: n.text }))}
+    />
   </Stack>
 );
+
+// Statements Echo found but does not judge, listed so nothing is silently dropped.
+const NotAudited = ({ title, items }) =>
+  items?.length ? (
+    <Box xcss={cardStyle}>
+      <Stack space="space.100">
+        <Heading size="small">{title}</Heading>
+        {items.map((item, i) => (
+          <Text key={`${item.key}-${i}`}>
+            <Code>{item.key}</Code> {item.text}
+          </Text>
+        ))}
+      </Stack>
+    </Box>
+  ) : null;
 
 export default AuditView;
