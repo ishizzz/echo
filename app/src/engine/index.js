@@ -9,7 +9,7 @@ const STATUS_ORDER = { contradicted: 0, disputed: 1, unverified: 2, unsupported:
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const isAffirmed = (a) => a.polarity !== 'negated';
 // Structured claims as returned to callers: everything except the internal token sets.
-const plain = ({ tokens: _tokens, key: _key, ...claim }) => claim;
+const plain = ({ tokens: _tokens, key: _key, profile: _profile, ...claim }) => claim;
 
 function independence(prov, evidenceCount) {
   const total = prov.steps.length + evidenceCount;
@@ -188,6 +188,8 @@ export function auditIssues(issues, { scope = 'Selected project', extractor, inc
       negated: assertions.length - assertions.filter(isAffirmed).length,
       noEvidence: claims.filter((c) => c.status === 'unsupported' || c.status === 'disputed').length,
       invalid,
+      // How many statements each extraction method produced, e.g. { rules: 12 } or { 'forge-llm:claude-sonnet-5-5': 11, rules: 1 }.
+      extractors: Object.fromEntries(Map.groupBy(statements, (c) => c.extractor).entries().map(([k, v]) => [k, v.length])),
     },
   };
 }

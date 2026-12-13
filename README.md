@@ -26,4 +26,4 @@ npm run evaluate
 ```
 
 Reports extraction and grouping precision/recall, verdict accuracy, provenance accuracy and abstention rate.
-Rule-engine baselines are saved in `data/eval/baseline-rules-*.json` (`npm run evaluate -- --json`). The schema is in [docs/claim-schema.md](docs/claim-schema.md), and AI options are in [docs/ai-extractor-options.md](docs/ai-extractor-options.md).
+Rule-engine baselines are saved in `data/eval/baseline-rules-*.json` (`npm run evaluate -- --json`). The schema is in [docs/claim-schema.md](docs/claim-schema.md), AI options are in [docs/ai-extractor-options.md](docs/ai-extractor-options.md), and the Forge LLM proof of concept is in [docs/llm-extraction.md](docs/llm-extraction.md).

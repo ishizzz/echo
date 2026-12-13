@@ -40,9 +40,20 @@ import {
  * @property {'pass'|'fail'|'recovered'|null} outcome   measurements only
  * @property {string[]} refs          other issue keys the sentence's issue mentions
  * @property {string} extractor       'rules', or an identifier for another extractor
+ * @property {About} [about]          optional: what the statement is about, for matching
+ *
+ * @typedef {Object} About
+ * @property {string} subject         the system or component, e.g. "ingest service"
+ * @property {string|null} metric     one of METRICS
+ * @property {string|null} statistic  one of STATISTICS
+ * @property {string|null} scope      one of SCOPES
  */
 
 export const KINDS = ['assertion', 'target', 'measurement', 'limitation'];
+export const UNITS = ['users', 'ms', 'percent', 'records', 'checks', 'rps'];
+export const METRICS = ['latency', 'throughput', 'error rate', 'cpu', 'memory', 'availability', 'coverage', 'other'];
+export const STATISTICS = ['p50', 'p90', 'p95', 'p99', 'avg', 'median', 'max'];
+export const SCOPES = ['production', 'staging', 'development', 'test environment', 'single node', 'canary'];
 const POLARITIES = ['affirmed', 'negated'];
 const OUTCOMES = ['pass', 'fail', 'recovered', null];
 
@@ -68,8 +79,15 @@ export function validateClaim(c, issue) {
     need(typeof c.extractor === 'string' && c.extractor, 'extractor is required');
     need(Array.isArray(c.quantities), 'quantities must be an array');
     for (const q of c.quantities ?? []) {
-      need(Number.isFinite(q.value) && typeof q.unit === 'string', 'quantity needs a numeric value and a unit');
+      need(Number.isFinite(q.value) && UNITS.includes(q.unit), `quantity needs a numeric value and a unit in ${UNITS.join(', ')}`);
       need(['min', 'max'].includes(q.bound) && typeof q.strict === 'boolean', 'quantity needs bound and strict');
+    }
+    if (c.about !== undefined) {
+      const a = c.about ?? {};
+      need(typeof a.subject === 'string' && a.subject.trim(), 'about.subject is required when about is given');
+      need(a.metric == null || METRICS.includes(a.metric), `about.metric must be one of ${METRICS.join(', ')}`);
+      need(a.statistic == null || STATISTICS.includes(a.statistic), 'about.statistic is not a known statistic');
+      need(a.scope == null || SCOPES.includes(a.scope), 'about.scope is not a known scope');
     }
     if (issue && typeof c.text === 'string') {
       need(c.issueKey === issue.key, `issueKey ${c.issueKey} does not match issue ${issue.key}`);

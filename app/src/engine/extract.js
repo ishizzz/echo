@@ -3,6 +3,24 @@
 import { extractClaims, validateClaim } from './claim.js';
 import { profile, tokens } from './text.js';
 
+// Matching words and profile for a claim. Derived from the quote; an extractor's `about`
+// adds the subject's words and, where given, replaces the metric, statistic and scope.
+function matchingOf(c) {
+  const fromText = profile(c.text);
+  if (!c.about) return { tokens: tokens(c.text), profile: fromText };
+  const subjectWords = tokens(c.about.subject);
+  const pick = (value, derived) => (value ? [value] : derived);
+  return {
+    tokens: new Set([...tokens(c.text), ...subjectWords]),
+    profile: {
+      subject: new Set([...fromText.subject, ...profile(c.about.subject).subject]),
+      metrics: pick(c.about.metric !== 'other' && c.about.metric, fromText.metrics),
+      stats: pick(c.about.statistic, fromText.stats),
+      scopes: pick(c.about.scope, fromText.scopes),
+    },
+  };
+}
+
 export function extract(issues, extractor = extractClaims) {
   const statements = [];
   let invalid = 0;
@@ -24,7 +42,7 @@ export function extract(issues, extractor = extractClaims) {
     const of = (kind) => own.filter((c) => c.kind === kind);
     const limitations = of('limitation').map((c) => c.text);
 
-    for (const c of of('assertion')) assertions.push({ ...c, key: c.issueKey, tokens: tokens(c.text), profile: profile(c.text) });
+    for (const c of of('assertion')) assertions.push({ ...c, key: c.issueKey, ...matchingOf(c) });
     for (const c of of('target')) targets.push(c);
 
     // Any issue with a measured result is evidence, whatever its summary says.
@@ -33,8 +51,8 @@ export function extract(issues, extractor = extractClaims) {
       evidence.push({
         key: issue.key,
         refs: measured[0].refs,
-        tokens: tokens([issue.summary, ...measured.map((c) => c.text), ...limitations].join(' ')),
-        measurements: measured.flatMap((c) => c.quantities.map((q) => ({ ...q, sentence: c.text, profile: profile(c.text) }))),
+        tokens: new Set([...tokens([issue.summary, ...limitations].join(' ')), ...measured.flatMap((c) => [...matchingOf(c).tokens])]),
+        measurements: measured.flatMap((c) => c.quantities.map((q) => ({ ...q, sentence: c.text, profile: matchingOf(c).profile }))),
         limitations,
         failures: measured.filter((c) => c.outcome === 'fail').map((c) => c.text),
         recovered: measured.filter((c) => c.outcome === 'recovered').map((c) => c.text),

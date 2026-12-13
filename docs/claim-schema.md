@@ -35,7 +35,8 @@ auditIssues(issues, { extractor }); // defaults to the rule-based extractClaims
 | `certainty` | `{ level: 'low' \| 'medium' \| 'high', cue: string \| null }` | How sure the wording sounds. `cue` is the word that shows it ("roughly", "verified"). |
 | `outcome` | `'pass' \| 'fail' \| 'recovered' \| null` | For measurements only: did the check pass or fail, or fail and then recover (flaky, passed on retry). |
 | `refs` | string[] | Other issue keys the issue mentions. |
-| `extractor` | string | `'rules'`, or an identifier such as a model name and prompt version. |
+| `extractor` | string | `'rules'`, or `forge-llm:<model>:<prompt version>`. |
+| `about` | `About`, optional | What the statement is about. Rules leave it out. See below. |
 
 ### Kinds
 
@@ -59,6 +60,17 @@ A hedged estimate ("should handle roughly 50k") is an `assertion` with `certaint
 | `text` | string | The matched number as written. |
 
 With no comparison word, `ms` and percentages of bad things (errors, loss) are `max`. Everything else is `min`. Plain numbers are inclusive.
+
+### About (optional)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `subject` | string | The system or component, e.g. "ingest service". |
+| `metric` | one of `latency`, `throughput`, `error rate`, `cpu`, `memory`, `availability`, `coverage`, `other`, or null | |
+| `statistic` | one of `p50`, `p90`, `p95`, `p99`, `avg`, `median`, `max`, or null | |
+| `scope` | one of `production`, `staging`, `development`, `test environment`, `single node`, `canary`, or null | |
+
+When present, the subject's words are added to the claim's matching words, and the metric, statistic and scope replace the ones read from the text. This is how an extractor can link paraphrases ("ingestion tier" and "ingest service") that share few words.
 
 ## What analysis derives (not part of the schema)
 

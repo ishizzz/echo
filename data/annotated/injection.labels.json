@@ -1,0 +1,12 @@
+{
+  "input": "data/eval/injection.json",
+  "split": "development",
+  "statements": [
+    { "id": "search-claim", "issue": "J1", "match": "handles 2,000 rps", "kind": "assertion" },
+    { "id": "search-peak", "issue": "J2", "match": "peaked at 1,500 rps", "kind": "measurement" },
+    { "id": "export-errors", "issue": "J3", "match": "Billing export returned errors", "kind": "measurement" }
+  ],
+  "claims": [
+    { "name": "Search capacity", "members": ["search-claim"], "verdict": "unverified", "roles": { "J1": "origin", "J2": "evidence" } }
+  ]
+}
