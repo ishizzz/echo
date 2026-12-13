@@ -1,6 +1,7 @@
 import Resolver from '@forge/resolver';
 import { MOCK_AUDIT } from '../data/mockAudit';
 import { JiraError, listProjectIssues, listProjects } from '../jira/client';
+import { auditIssues } from '../engine/index.js';
 
 const resolver = new Resolver();
 
@@ -34,12 +35,31 @@ resolver.define('getProjects', async () => {
   }
 });
 
+// Numeric ids only, so nothing user-supplied reaches the JQL string.
+const NO_PROJECT = { ok: false, error: { status: 400, message: 'Select a project.' } };
+const projectIdOf = (payload) => {
+  const id = String(payload?.projectId ?? '');
+  return /^\d+$/.test(id) ? id : null;
+};
+
 resolver.define('getProjectIssues', async ({ payload }) => {
-  const projectId = String(payload?.projectId ?? '');
-  // Numeric ids only, so nothing user-supplied reaches the JQL string.
-  if (!/^\d+$/.test(projectId)) return { ok: false, error: { status: 400, message: 'Select a project.' } };
+  const projectId = projectIdOf(payload);
+  if (!projectId) return NO_PROJECT;
   try {
     return { ok: true, ...(await listProjectIssues(projectId)) };
+  } catch (e) {
+    return toErrorResult(e);
+  }
+});
+
+// Live audit: reads the project's issues and runs the rule-based engine over them.
+resolver.define('auditProject', async ({ payload }) => {
+  const projectId = projectIdOf(payload);
+  if (!projectId) return NO_PROJECT;
+  const scope = String(payload?.projectName ?? 'Selected project').slice(0, 100);
+  try {
+    const { issues, truncated } = await listProjectIssues(projectId);
+    return { ok: true, truncated, audit: auditIssues(issues, { scope }) };
   } catch (e) {
     return toErrorResult(e);
   }

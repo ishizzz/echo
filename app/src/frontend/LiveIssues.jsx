@@ -15,6 +15,7 @@ import {
   Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import AuditView from './AuditView';
 
 const STATUS_APPEARANCE = { done: 'success', indeterminate: 'inprogress', new: 'default' };
 
@@ -85,7 +86,30 @@ const LiveIssues = () => {
   const [selected, setSelected] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [audit, setAudit] = useState(null);
+  const [auditing, setAuditing] = useState(false);
   const [error, setError] = useState(null);
+
+  const chooseProject = (option) => {
+    setSelected(option);
+    setResult(null);
+    setAudit(null);
+  };
+
+  const runAudit = async () => {
+    setAuditing(true);
+    setError(null);
+    setAudit(null);
+    try {
+      const res = await invoke('auditProject', { projectId: selected.value, projectName: selected.label });
+      if (res.ok) setAudit(res);
+      else setError(res.error.message);
+    } catch {
+      setError('Audit failed.');
+    } finally {
+      setAuditing(false);
+    }
+  };
 
   useEffect(() => {
     invoke('getProjects')
@@ -112,10 +136,10 @@ const LiveIssues = () => {
 
   return (
     <Stack space="space.300">
-      <SectionMessage appearance="information" title="Live Jira data, not analyzed">
+      <SectionMessage appearance="information" title="Live Jira data">
         <Text>
-          Issues and links are shown exactly as Jira returns them. Echo has not extracted or checked any claims
-          in this data yet.
+          Load issues shows them exactly as Jira returns them. Run audit analyzes them with Echo&apos;s rule-based
+          engine. Audit results are automated: check the cited issues before acting on them.
         </Text>
       </SectionMessage>
 
@@ -130,9 +154,12 @@ const LiveIssues = () => {
               placeholder="Choose a project"
               options={projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.id }))}
               value={selected}
-              onChange={setSelected}
+              onChange={chooseProject}
             />
-            <LoadingButton appearance="primary" isLoading={loading} isDisabled={!selected} onClick={loadIssues}>
+            <LoadingButton appearance="primary" isLoading={auditing} isDisabled={!selected} onClick={runAudit}>
+              Run audit
+            </LoadingButton>
+            <LoadingButton isLoading={loading} isDisabled={!selected} onClick={loadIssues}>
               Load issues
             </LoadingButton>
           </Inline>
@@ -144,6 +171,23 @@ const LiveIssues = () => {
         <SectionMessage appearance="error" title="Jira request failed">
           <Text>{error}</Text>
         </SectionMessage>
+      )}
+
+      {audit && (
+        <Stack space="space.200">
+          <Heading size="medium">Audit: {audit.audit.scope}</Heading>
+          <Text>
+            Analyzed {audit.audit.stats.issues} issues: {audit.audit.stats.assertions} claim statements,{' '}
+            {audit.audit.stats.evidence} evidence issues. {audit.audit.claims.length} claims shown
+            {audit.audit.stats.otherClaims ? `, ${audit.audit.stats.otherClaims} minor ones hidden` : ''}
+            {audit.truncated ? '. Issue limit reached, so some issues were not analyzed' : ''}.
+          </Text>
+          {audit.audit.claims.length ? (
+            <AuditView audit={audit.audit} />
+          ) : (
+            <EmptyState header="No claims found" description="No statements with numbers or claim language were found." />
+          )}
+        </Stack>
       )}
 
       {result && result.issues.length === 0 && (
