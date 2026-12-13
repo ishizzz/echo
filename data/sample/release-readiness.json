@@ -1,0 +1,112 @@
+{
+  "name": "Release 2.4 readiness",
+  "note": "Synthetic sample data for the Echo demo. Not real test evidence.",
+  "label": "echo-sample",
+  "issues": [
+    {
+      "id": "S1",
+      "type": "Epic",
+      "summary": "Release 2.4 readiness",
+      "description": [
+        "Track everything needed to ship Release 2.4."
+      ]
+    },
+    {
+      "id": "S2",
+      "type": "Task",
+      "parent": "S1",
+      "summary": "Capacity planning estimate for Release 2.4",
+      "description": [
+        "Back-of-envelope estimate from single-node benchmarks on 2.2: the current cluster should handle roughly 50k concurrent users.",
+        "This is an extrapolation. No load test has been run against it."
+      ]
+    },
+    {
+      "id": "S3",
+      "type": "Story",
+      "parent": "S1",
+      "summary": "Provision launch infrastructure",
+      "description": [
+        "Size production for launch. The system supports 50k concurrent users per the capacity estimate in {{S2}}."
+      ]
+    },
+    {
+      "id": "S4",
+      "type": "Story",
+      "parent": "S1",
+      "summary": "Update customer-facing scaling FAQ",
+      "description": [
+        "Add to the FAQ: Release 2.4 supports 50,000 concurrent users. Source: {{S3}}."
+      ]
+    },
+    {
+      "id": "S5",
+      "type": "Task",
+      "parent": "S1",
+      "summary": "Load test results: pre-release run",
+      "description": [
+        "SYNTHETIC SAMPLE RESULT. Generated for the Echo demo; no real system was tested.",
+        "Peak load: 30,000 concurrent users. p95 latency 420 ms. Error rate 0.0%.",
+        "Runs above 30,000 users were not executed because of test environment limits."
+      ]
+    },
+    {
+      "id": "S6",
+      "type": "Task",
+      "parent": "S1",
+      "summary": "Release readiness checklist",
+      "description": [
+        "Capacity: verified. Platform scales to 50,000 concurrent users (see {{S3}} and {{S4}}).",
+        "Load testing: done, see {{S5}}."
+      ]
+    },
+    {
+      "id": "S7",
+      "type": "Story",
+      "parent": "S1",
+      "summary": "SSO integration with Okta, Azure AD and Google",
+      "description": [
+        "SSO login works with all supported identity providers. Tested, see the test results ticket."
+      ]
+    },
+    {
+      "id": "S8",
+      "type": "Task",
+      "parent": "S1",
+      "summary": "SSO test results",
+      "description": [
+        "SYNTHETIC SAMPLE RESULT. Generated for the Echo demo; no real system was tested.",
+        "Automated suite: 214 of 214 checks passed across Okta, Azure AD and Google for {{S7}}.",
+        "Manual QA sign-off by a separate team: login, logout and session expiry verified for each provider."
+      ]
+    },
+    {
+      "id": "S9",
+      "type": "Story",
+      "parent": "S1",
+      "summary": "Migrate payments to new ledger",
+      "description": [
+        "Migration complete. Zero data loss."
+      ]
+    },
+    {
+      "id": "S10",
+      "type": "Bug",
+      "parent": "S1",
+      "summary": "Incident: payment amount mismatches after ledger migration",
+      "description": [
+        "SYNTHETIC SAMPLE INCIDENT. Generated for the Echo demo; no real incident occurred.",
+        "Post-migration reconciliation found 12 records with amount mismatches out of 1,204,331 after {{S9}}."
+      ]
+    }
+  ],
+  "links": [
+    { "type": "Relates", "from": "S3", "to": "S2" },
+    { "type": "Relates", "from": "S4", "to": "S3" },
+    { "type": "Relates", "from": "S6", "to": "S3" },
+    { "type": "Relates", "from": "S6", "to": "S5" },
+    { "type": "Relates", "from": "S8", "to": "S7" },
+    { "type": "Blocks", "from": "S10", "to": "S6" },
+    { "type": "Relates", "from": "S10", "to": "S9" }
+  ]
+}

@@ -1,0 +1,74 @@
+// Pure helpers for the sample importer. No network calls, so they are easy to test.
+
+const PLACEHOLDER = /\{\{(\w+)\}\}/g;
+
+export const sampleLabel = (dataset, id) => `${dataset.label}-${id.toLowerCase()}`;
+
+// Returns a list of problems. Empty list means the dataset is usable.
+export function validateDataset(dataset) {
+  const errors = [];
+  const seen = new Set();
+
+  for (const issue of dataset.issues) {
+    if (seen.has(issue.id)) errors.push(`Duplicate id ${issue.id}`);
+    if (!issue.type || !issue.summary) errors.push(`${issue.id}: type and summary are required`);
+    if (issue.parent && !seen.has(issue.parent)) errors.push(`${issue.id}: parent ${issue.parent} must come earlier`);
+
+    // References must point to earlier issues so their keys exist at creation time.
+    for (const line of issue.description ?? []) {
+      for (const [, ref] of line.matchAll(PLACEHOLDER)) {
+        if (!seen.has(ref)) errors.push(`${issue.id}: reference {{${ref}}} must point to an earlier issue`);
+      }
+    }
+    seen.add(issue.id);
+  }
+
+  for (const link of dataset.links ?? []) {
+    if (!seen.has(link.from) || !seen.has(link.to)) errors.push(`Link ${link.from} -> ${link.to}: unknown issue`);
+  }
+  return errors;
+}
+
+export const renderText = (text, keys) => text.replace(PLACEHOLDER, (match, id) => keys[id] ?? match);
+
+// Builds an Atlassian Document Format description, ending with the synthetic-data notice.
+export function toAdf(paragraphs, keys, note) {
+  const para = (text, italic = false) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text, ...(italic && { marks: [{ type: 'em' }] }) }],
+  });
+  return {
+    type: 'doc',
+    version: 1,
+    content: [...paragraphs.map((p) => para(renderText(p, keys))), para(note, true)],
+  };
+}
+
+// existing: { [sampleId]: { key, outwardLinks: [{ type, key }], inwardLinks: [{ type, key }] } }
+export function buildPlan(dataset, { existing, issueTypes, linkTypes }) {
+  const errors = [];
+
+  const missingTypes = [...new Set(dataset.issues.map((i) => i.type))].filter((t) => !issueTypes.has(t));
+  if (missingTypes.length) errors.push(`Issue types not in project: ${missingTypes.join(', ')}`);
+
+  const missingLinks = [...new Set((dataset.links ?? []).map((l) => l.type))].filter((t) => !linkTypes.has(t));
+  if (missingLinks.length) errors.push(`Link types not on site: ${missingLinks.join(', ')}`);
+
+  const createIssues = dataset.issues.filter((i) => !existing[i.id]).map((i) => i.id);
+  const skipIssues = dataset.issues.filter((i) => existing[i.id]).map((i) => ({ id: i.id, key: existing[i.id].key }));
+
+  const createLinks = [];
+  const skipLinks = [];
+  for (const link of dataset.links ?? []) {
+    const from = existing[link.from];
+    const to = existing[link.to];
+    // A link of this type between the pair, in either direction, counts as present.
+    const already =
+      from &&
+      to &&
+      [...from.outwardLinks, ...from.inwardLinks].some((l) => l.type === link.type && l.key === to.key);
+    (already ? skipLinks : createLinks).push(link);
+  }
+
+  return { errors, createIssues, skipIssues, createLinks, skipLinks };
+}

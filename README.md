@@ -9,3 +9,10 @@ Assumption and evidence auditor for Jira. Flags claims treated as fact without s
 - `data/` — sample and annotated Jira data
 - `tests/`
 - `docs/`
+- `scripts/` — sample data importer ([docs/sample-data.md](docs/sample-data.md))
+
+## Tests
+
+```bash
+npm test
+```

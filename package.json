@@ -1,0 +1,9 @@
+{
+  "name": "echo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"scripts/**/*.test.mjs\" && npm --prefix app test",
+    "import-sample": "node scripts/import-sample.mjs"
+  }
+}
