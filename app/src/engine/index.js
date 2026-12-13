@@ -1,6 +1,6 @@
 // Runs the full audit over normalized issues. Output matches the mock audit shape, so the same UI renders it.
 import { extract } from './extract.js';
-import { attachEvidence, clusterAssertions } from './match.js';
+import { attachEvidence, buildIdf, clusterAssertions } from './match.js';
 import { traceProvenance } from './provenance.js';
 import { evaluateEvidence } from './evidence.js';
 import { CERTAINTY_RANK, cleanForDisplay } from './text.js';
@@ -89,8 +89,9 @@ function evidenceStep(ev, issue) {
 
 export function auditIssues(issues, { scope = 'Selected project' } = {}) {
   const byKey = Object.fromEntries(issues.map((i) => [i.key, i]));
-  const { assertions, evidence, untested } = extract(issues);
-  const clusters = attachEvidence(clusterAssertions(assertions, byKey), evidence, byKey);
+  const { assertions, evidence, untested, negated } = extract(issues);
+  const idf = buildIdf([...assertions.map((a) => a.tokens), ...evidence.map((e) => e.tokens)]);
+  const clusters = attachEvidence(clusterAssertions(assertions, byKey, idf), evidence, byKey, idf);
   const notable = clusters.filter(isNotable);
 
   const claims = notable.map((cluster) => {
@@ -132,6 +133,7 @@ export function auditIssues(issues, { scope = 'Selected project' } = {}) {
       assertions: assertions.length,
       evidence: evidence.length,
       otherClaims: clusters.length - notable.length,
+      negated,
     },
   };
 }

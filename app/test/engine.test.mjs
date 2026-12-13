@@ -137,3 +137,81 @@ test('handles empty input and issues with missing fields', () => {
   assert.equal(audit.stats.issues, 2);
   assert.equal(audit.claims[0].status, 'unsupported');
 });
+
+// Regression tests for the review findings. Each builds its own issues, independent of the sample.
+
+test('quantities read comparison words and lower-is-better units', () => {
+  const b = (t) => quantities(t).map(({ value, unit, bound }) => [value, unit, bound]);
+  assert.deepEqual(b('p95 latency under 200 ms'), [[200, 'ms', 'max']]);
+  assert.deepEqual(b('p95 latency is 200 ms'), [[200, 'ms', 'max']]);
+  assert.deepEqual(b('supports 50k users'), [[50000, 'users', 'min']]);
+  assert.deepEqual(b('handles up to 2,000 users'), [[2000, 'users', 'max']]);
+  assert.deepEqual(b('error rate below 2%'), [[2, 'percent', 'max']]);
+  assert.deepEqual(b('uptime of 99.9%'), [[99.9, 'percent', 'min']]);
+});
+
+test('a latency limit is contradicted by a slower measurement and supported by a faster one', () => {
+  const claim = issue('XX-1', 'Checkout p95 latency is under 200 ms');
+  const slow = auditIssues([claim, issue('XX-2', 'Checkout benchmark results', 'Checkout p95 latency measured at 450 ms for XX-1.')]);
+  assert.equal(slow.claims[0].status, 'contradicted');
+  assert.match(slow.claims[0].dimensions.empirical.note, /450 ms, above the claimed limit of 200 ms/);
+  const fast = auditIssues([claim, issue('XX-2', 'Checkout benchmark results', 'Checkout p95 latency measured at 150 ms for XX-1.')]);
+  assert.equal(fast.claims[0].status, 'supported');
+});
+
+test('every claimed number is checked, regardless of order', () => {
+  const evidence = issue('XX-2', 'API benchmark results', 'Peak throughput measured at 2,500 rps for XX-1. API p95 latency measured at 450 ms.');
+  for (const text of ['API handles 2,000 rps with p95 under 300 ms', 'API p95 under 300 ms while handling 2,000 rps']) {
+    const audit = auditIssues([issue('XX-1', text), evidence]);
+    assert.equal(audit.claims[0].status, 'contradicted', text);
+  }
+});
+
+test('negated statements are not treated as claims', () => {
+  const audit = auditIssues([
+    issue('XX-1', 'API limits', 'The API does not support 10k rps yet.'),
+    issue('XX-2', 'Load test results', 'Peak measured at 12,000 rps for the API.'),
+  ]);
+  assert.deepEqual(audit.claims, []);
+  assert.equal(audit.stats.negated, 1);
+});
+
+test('a recovered failure is noted but does not contradict', () => {
+  const audit = auditIssues([
+    issue('XX-1', 'SSO', 'SSO login works with all supported identity providers.'),
+    issue('XX-2', 'SSO test results', '214 of 214 checks passed for XX-1. 1 flaky test failed once and passed on rerun.'),
+  ]);
+  assert.equal(audit.claims[0].status, 'supported');
+  assert.match(audit.claims[0].verdict, /not counted as a failure: "1 flaky test failed once/);
+});
+
+test('a failure about something else does not contradict', () => {
+  const audit = auditIssues([
+    issue('XX-1', 'API handles 2,000 rps'),
+    issue('XX-2', 'API benchmark results', 'Peak throughput measured at 2,500 rps for the API.\nDashboard export failed during the run.'),
+  ]);
+  assert.equal(audit.claims[0].status, 'supported');
+});
+
+test('only lines starting "Synthetic sample" are skipped as disclaimers', () => {
+  assert.deepEqual(sentences('Synthetic monitoring confirms the API handles 5,000 rps.\nSynthetic sample data. Ignore.'), [
+    'Synthetic monitoring confirms the API handles 5,000 rps.',
+  ]);
+});
+
+test('unrelated topics are not chained into one group', () => {
+  const topics = ['checkout latency', 'search index', 'payment ledger', 'billing export', 'mobile login', 'audit log'];
+  const issues = Array.from({ length: 36 }, (_, i) =>
+    issue(`BIG-${i + 1}`, `${topics[i % 6]} item`, [0, 1, 2].map((j) => `The ${topics[(i + j) % 6]} supports ${1000 + ((i + j) % 9) * 100} users.`).join(' '), {
+      created: `2026-11-01T09:${String(i).padStart(2, '0')}:00.000Z`,
+      links: i ? [{ type: 'Relates', direction: 'outward', key: `BIG-${i}` }] : [],
+    })
+  );
+  const { claims } = auditIssues(issues);
+  assert.equal(claims.length, topics.length);
+  for (const claim of claims) {
+    const topic = topics.find((t) => claim.text.includes(t));
+    assert.ok(topic, claim.text);
+    assert.ok(claim.provenance.every((p) => p.quote.includes(topic)), `mixed topics in "${claim.text}"`);
+  }
+});

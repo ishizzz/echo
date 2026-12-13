@@ -67,11 +67,22 @@ const MEASUREMENT = /\b(peak|measured|observed|recorded|p\d{2}|latency|error rat
 const PASS = /\b(passed|succeeded|successful|verified for|no errors|0 errors|all checks)\b/i;
 const FAILURE = /\b(fail(ed|ure|ures)?|errors?|mismatch(es)?|missing|lost|incident|defects?|regressions?|outage|discrepanc(y|ies))\b/i;
 const CLAIM_VERB = /\b(supports?|handles?|scales?|works?|complete[ds]?|done|verified|tested|passed|guarantee[ds]?|zero|ready|compatible|secure[ds]?)\b/i;
-const DISCLAIMER = /\bsynthetic\b/i;
+// Only an explicit marker at the start of a line, so "Synthetic monitoring shows..." is kept.
+const DISCLAIMER = /^\s*synthetic sample\b/i;
+// "never" is left out on purpose: "never drops messages" is a claim, not a negation.
+const NEGATION = /\b(not|cannot|can't|doesn't|don't|isn't|aren't|won't|no longer|unable to|fails? to)\b/i;
+// Failures that were retried or fixed are noted, but don't contradict a claim.
+const RECOVERED = /\b(flaky|flakiness|intermittent|transient|retried|on retry|(passed|succeeded) on (re-?run|retry)|since (fixed|resolved)|was (fixed|resolved))\b/i;
+
+// Comparison words just before a number: "under 200 ms" is an upper bound, "at least 5k" a lower bound.
+const MAX_BOUND = /(under|below|less than|at most|up to|no more than|not exceeding|within|<=?|≤)\s*$/;
+const MIN_BOUND = /(at least|over|more than|exceeds?|exceeding|minimum of|>=?|≥)\s*$/;
+// Percentages of bad things are lower-is-better; other percentages (uptime, coverage) higher-is-better.
+const BAD_PERCENT = /\b(error|failure|loss|drop|churn|bounce|cpu|memory|timeout)s?\b/i;
 
 // Splits a description into sentences. Fragments under 4 words join the next sentence,
 // so "Capacity: verified. Platform scales to 50k." stays one claim.
-// Lines mentioning "synthetic" are disclaimers and are skipped. Fragments never join across lines.
+// Lines starting "Synthetic sample" are disclaimers and are skipped. Fragments never join across lines.
 export function sentences(text) {
   const out = [];
   for (const line of (text ?? '').split(/\n+/)) {
@@ -101,7 +112,12 @@ export function tokens(text) {
   return set;
 }
 
-// Finds numbers that carry a unit, e.g. "50k concurrent users" -> { value: 50000, unit: 'users' }.
+// Whether a bigger number is better for this unit in this sentence.
+const lowerIsBetter = (unit, sentence) => unit === 'ms' || (unit === 'percent' && BAD_PERCENT.test(sentence));
+
+// Finds numbers that carry a unit, e.g. "50k concurrent users" -> { value: 50000, unit: 'users', bound: 'min' }.
+// bound says how the claim is meant: 'min' (at least this much) or 'max' (no more than this).
+// An explicit comparison word wins; otherwise the unit decides.
 export function quantities(text) {
   const found = [];
   const re = /(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?(?![\w])\s*/g;
@@ -110,8 +126,16 @@ export function quantities(text) {
     const rest = text.slice(re.lastIndex).toLowerCase();
     const unit = UNITS.find(([pattern]) => pattern.test(rest))?.[1];
     if (!unit) continue;
+    const before = text.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
+    const bound = MAX_BOUND.test(before)
+      ? 'max'
+      : MIN_BOUND.test(before)
+        ? 'min'
+        : lowerIsBetter(unit, text)
+          ? 'max'
+          : 'min';
     const multiplier = { k: 1e3, m: 1e6 }[m[2]?.toLowerCase()] ?? 1;
-    found.push({ value: Number(m[1].replace(/,/g, '')) * multiplier, unit, text: m[0].trim() });
+    found.push({ value: Number(m[1].replace(/,/g, '')) * multiplier, unit, bound, text: m[0].trim() });
   }
   return found;
 }
@@ -134,6 +158,8 @@ export function isFailure(text) {
   return !(nums.length && nums.every((n) => n === 0));
 }
 
+export const isRecovered = (text) => RECOVERED.test(text);
+export const isNegated = (text) => NEGATION.test(text);
 export const isUntested = (text) => UNTESTED.test(text);
 export const isMeasurement = (text) => MEASUREMENT.test(text);
 export const isPass = (text) => PASS.test(text);

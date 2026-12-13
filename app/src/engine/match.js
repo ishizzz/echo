@@ -1,19 +1,38 @@
 // Stage 2: group assertions about the same thing, then attach evidence to those groups.
 
-export const THRESHOLD = 0.35;
-const UNIT_BONUS = 0.2;
-const LINK_BONUS = 0.3;
+// Text alone must be this similar to match; with a link, reference or matching number, it can be weaker.
+export const STRONG = 0.45;
+export const WEAK = 0.2;
+// Two numbers in the same unit count as the same claim when within 25% of each other.
+const MAGNITUDE_RATIO = 1.25;
 
-// Average of overlap and Jaccard: tolerant of short claims, but penalizes loose matches.
-export function similarity(a, b) {
-  if (!a.size || !b.size) return 0;
-  let shared = 0;
-  for (const t of a) if (b.has(t)) shared += 1;
-  return (shared / Math.min(a.size, b.size) + shared / (a.size + b.size - shared)) / 2;
+// Rare words carry more weight than common ones, measured over the token sets being compared.
+export function buildIdf(sets) {
+  const df = new Map();
+  for (const set of sets) for (const t of set) df.set(t, (df.get(t) ?? 0) + 1);
+  const n = sets.length;
+  return (t) => Math.log(1 + n / (df.get(t) ?? 1));
 }
 
-const units = (qs) => new Set(qs.map((q) => q.unit));
-const shareUnit = (a, b) => [...units(a)].some((u) => units(b).has(u));
+// Average of weighted overlap and weighted Jaccard. Without idf, every word weighs 1.
+export function similarity(a, b, idf = () => 1) {
+  if (!a.size || !b.size) return 0;
+  let shared = 0;
+  let wa = 0;
+  let wb = 0;
+  for (const t of a) {
+    wa += idf(t);
+    if (b.has(t)) shared += idf(t);
+  }
+  for (const t of b) wb += idf(t);
+  return (shared / Math.min(wa, wb) + shared / (wa + wb - shared)) / 2;
+}
+
+const sameMagnitude = (qa, qb) =>
+  qa.some((a) =>
+    qb.some((b) => a.unit === b.unit && a.value > 0 && b.value > 0 && Math.max(a.value, b.value) / Math.min(a.value, b.value) <= MAGNITUDE_RATIO)
+  );
+const shareUnit = (qa, qb) => qa.some((a) => qb.some((b) => a.unit === b.unit));
 
 // True when one issue references the other in text or through a Jira link.
 export function connected(keyA, keyB, byKey, refsA = [], refsB = []) {
@@ -21,42 +40,70 @@ export function connected(keyA, keyB, byKey, refsA = [], refsB = []) {
   return (byKey[keyA]?.links ?? []).some((l) => l.key === keyB);
 }
 
-// Links only count when the text already overlaps, so a link alone never merges unrelated claims.
-function score(sim, sameUnit, linked) {
-  return sim + (sameUnit ? UNIT_BONUS : 0) + (linked && sim >= 0.1 ? LINK_BONUS : 0);
-}
+// Strong text similarity matches on its own. Weaker similarity needs a corroborating signal.
+const matches = (sim, signal) => sim >= STRONG || (sim >= WEAK && signal);
 
-export function clusterAssertions(assertions, byKey) {
-  const parent = assertions.map((_, i) => i);
-  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+export function clusterAssertions(assertions, byKey, idf) {
+  const n = assertions.length;
+  const edges = [];
 
-  for (let i = 0; i < assertions.length; i += 1) {
-    for (let j = i + 1; j < assertions.length; j += 1) {
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i + 1; j < n; j += 1) {
       const a = assertions[i];
       const b = assertions[j];
-      const s = score(
-        similarity(a.tokens, b.tokens),
-        shareUnit(a.quantities, b.quantities),
-        a.key !== b.key && connected(a.key, b.key, byKey, a.refs, b.refs)
-      );
-      if (s >= THRESHOLD) parent[find(i)] = find(j);
+      const sim = similarity(a.tokens, b.tokens, idf);
+      if (sim < WEAK) continue;
+      const linked = a.key !== b.key && connected(a.key, b.key, byKey, a.refs, b.refs);
+      const magnitude = sameMagnitude(a.quantities, b.quantities);
+      if (!matches(sim, linked || magnitude)) continue;
+      edges.push({ i, j, score: sim + (linked ? 0.3 : 0) + (magnitude ? 0.2 : 0) });
     }
   }
 
-  const groups = {};
-  assertions.forEach((a, i) => (groups[find(i)] ??= []).push(a));
-  return Object.values(groups).map((members) => ({ assertions: members, evidence: [] }));
+  // Average linkage: two groups merge only if at least half of the pairs between them match.
+  // This stops one shared claim from chaining unrelated topics into a single group.
+  // Link counts between groups are kept up to date on merge, so each check is a lookup.
+  const groupOf = assertions.map((_, i) => i);
+  const members = assertions.map((_, i) => [i]);
+  const between = assertions.map(() => new Map());
+  for (const { i, j } of edges) {
+    between[i].set(j, 1);
+    between[j].set(i, 1);
+  }
+
+  edges.sort((x, y) => y.score - x.score);
+  for (const { i, j } of edges) {
+    const ga = groupOf[i];
+    const gb = groupOf[j];
+    if (ga === gb) continue;
+    const [small, big] = members[ga].length <= members[gb].length ? [ga, gb] : [gb, ga];
+    if (between[small].get(big) * 2 < members[small].length * members[big].length) continue;
+
+    for (const m of members[small]) groupOf[m] = big;
+    members[big].push(...members[small]);
+    members[small] = [];
+    between[big].delete(small);
+    for (const [other, count] of between[small]) {
+      if (other === big) continue;
+      between[big].set(other, (between[big].get(other) ?? 0) + count);
+      between[other].delete(small);
+      between[other].set(big, (between[other].get(big) ?? 0) + count);
+    }
+    between[small].clear();
+  }
+
+  return members.filter((g) => g.length).map((g) => ({ assertions: g.map((i) => assertions[i]), evidence: [] }));
 }
 
-export function attachEvidence(clusters, evidence, byKey) {
+export function attachEvidence(clusters, evidence, byKey, idf) {
   for (const ev of evidence) {
     for (const cluster of clusters) {
-      const best = Math.max(
-        ...cluster.assertions.map((a) =>
-          score(similarity(a.tokens, ev.tokens), shareUnit(a.quantities, ev.measurements), connected(a.key, ev.key, byKey, a.refs, ev.refs))
-        )
-      );
-      if (best >= THRESHOLD) cluster.evidence.push(ev);
+      const fits = cluster.assertions.some((a) => {
+        const sim = similarity(a.tokens, ev.tokens, idf);
+        const signal = connected(a.key, ev.key, byKey, a.refs, ev.refs) || shareUnit(a.quantities, ev.measurements);
+        return matches(sim, signal);
+      });
+      if (fits) cluster.evidence.push(ev);
     }
   }
   return clusters;
