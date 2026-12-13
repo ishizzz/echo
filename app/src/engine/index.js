@@ -141,7 +141,7 @@ export function auditIssues(issues, { scope = 'Selected project', extractor, inc
     const evaluation =
       !cluster.evidence.length && dispute
         ? { status: 'disputed', level: 'low', note: dispute.note }
-        : evaluateEvidence(claimCluster);
+        : evaluateEvidence(claimCluster, byKey);
     const drift = certaintyDrift(prov);
 
     // Show the strongest, latest wording of the claim.

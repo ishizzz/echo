@@ -46,8 +46,12 @@ export const KINDS = ['assertion', 'target', 'measurement', 'limitation'];
 const POLARITIES = ['affirmed', 'negated'];
 const OUTCOMES = ['pass', 'fail', 'recovered', null];
 
+const squash = (t) => (t ?? '').replace(/\s+/g, ' ').trim();
+
 // Checks a claim against the schema. Returns a list of problems; empty means valid.
-export function validateClaim(c) {
+// With the source issue, also checks that text is an exact quote from the named field
+// (whitespace aside), so no extractor can paraphrase or invent a statement.
+export function validateClaim(c, issue) {
   const errors = [];
   const need = (ok, msg) => ok || errors.push(`${c?.id ?? '?'}: ${msg}`);
   need(c && typeof c === 'object', 'not an object');
@@ -66,6 +70,10 @@ export function validateClaim(c) {
     for (const q of c.quantities ?? []) {
       need(Number.isFinite(q.value) && typeof q.unit === 'string', 'quantity needs a numeric value and a unit');
       need(['min', 'max'].includes(q.bound) && typeof q.strict === 'boolean', 'quantity needs bound and strict');
+    }
+    if (issue && typeof c.text === 'string') {
+      need(c.issueKey === issue.key, `issueKey ${c.issueKey} does not match issue ${issue.key}`);
+      need(squash(issue[c.field]).includes(squash(c.text)), 'text is not an exact quote from the issue');
     }
   }
   return errors;

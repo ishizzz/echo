@@ -32,12 +32,17 @@ const sameMagnitude = (qa, qb) =>
   qa.some((a) =>
     qb.some((b) => a.unit === b.unit && a.value > 0 && b.value > 0 && Math.max(a.value, b.value) / Math.min(a.value, b.value) <= MAGNITUDE_RATIO)
   );
-const shareUnit = (qa, qb) => qa.some((a) => qb.some((b) => a.unit === b.unit));
+// A measurement in a unit the assertion uses, about the same subject ("ingest", not "dashboard").
+const measuresSubject = (a, measurements) =>
+  measurements.some(
+    (m) => a.quantities.some((q) => q.unit === m.unit) && [...m.profile.subject].some((t) => a.profile.subject.has(t))
+  );
 
 // True when one issue references the other in text or through a Jira link.
 export function connected(keyA, keyB, byKey, refsA = [], refsB = []) {
   if (refsA.includes(keyB) || refsB.includes(keyA)) return true;
-  return (byKey[keyA]?.links ?? []).some((l) => l.key === keyB);
+  const linksTo = (from, to) => (byKey[from]?.links ?? []).some((l) => l.key === to);
+  return linksTo(keyA, keyB) || linksTo(keyB, keyA);
 }
 
 // Strong text similarity matches on its own. Weaker similarity needs a corroborating signal.
@@ -100,7 +105,7 @@ export function attachEvidence(clusters, evidence, byKey, idf) {
     for (const cluster of clusters) {
       const fits = cluster.assertions.some((a) => {
         const sim = similarity(a.tokens, ev.tokens, idf);
-        const signal = connected(a.key, ev.key, byKey, a.refs, ev.refs) || shareUnit(a.quantities, ev.measurements);
+        const signal = connected(a.key, ev.key, byKey, a.refs, ev.refs) || measuresSubject(a, ev.measurements);
         return matches(sim, signal);
       });
       if (fits) cluster.evidence.push(ev);

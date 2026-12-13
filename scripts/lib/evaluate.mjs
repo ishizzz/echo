@@ -45,15 +45,7 @@ export function scoreExtraction(gold, statements, pairs) {
   };
 }
 
-// Pairwise grouping score over gold assertions that were extracted.
-export function scoreGrouping(labels, audit, pairs) {
-  const predGroup = new Map();
-  audit.claims.forEach((c, i) => c.members.forEach((m) => predGroup.set(m, `c${i}`)));
-  (audit.negated ?? []).forEach((n, i) => n.members.forEach((m) => predGroup.set(m, `n${i}`)));
-
-  const items = labels.claims.flatMap((c, gi) =>
-    c.members.filter((m) => predGroup.has(pairs.get(m)?.id)).map((m) => ({ gold: gi, pred: predGroup.get(pairs.get(m).id) }))
-  );
+function pairCounts(items) {
   const counts = { tp: 0, fp: 0, fn: 0 };
   for (let i = 0; i < items.length; i += 1) {
     for (let j = i + 1; j < items.length; j += 1) {
@@ -65,6 +57,26 @@ export function scoreGrouping(labels, audit, pairs) {
     }
   }
   return prf(counts);
+}
+
+// Pairwise grouping scores, two ways:
+//   conditional: only gold assertions the engine extracted. Measures grouping on its own,
+//     but hides extraction misses (a missed member's pairs simply vanish).
+//   endToEnd: every gold assertion and every spurious extracted assertion. A missed member is its
+//     own predicted group (its pairs count as misses); a spurious one is its own gold group.
+export function scoreGrouping(labels, audit, pairs) {
+  const predGroup = new Map();
+  audit.claims.forEach((c, i) => c.members.forEach((m) => predGroup.set(m, `c${i}`)));
+  (audit.negated ?? []).forEach((n, i) => n.members.forEach((m) => predGroup.set(m, `n${i}`)));
+
+  const gold = labels.claims.flatMap((c, gi) => c.members.map((m) => ({ id: m, gold: `g${gi}`, pred: predGroup.get(pairs.get(m)?.id) })));
+  const aligned = new Set([...pairs.values()].map((s) => s.id));
+  const spurious = [...predGroup.entries()].filter(([id]) => !aligned.has(id)).map(([id, pred]) => ({ id, gold: `spurious:${id}`, pred }));
+
+  return {
+    conditional: pairCounts(gold.filter((g) => g.pred)),
+    endToEnd: pairCounts([...gold.map((g) => ({ ...g, pred: g.pred ?? `missed:${g.id}` })), ...spurious]),
+  };
 }
 
 // The engine's claim for a gold claim: the one holding most of its members.

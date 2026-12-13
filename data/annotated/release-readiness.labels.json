@@ -1,6 +1,6 @@
 {
   "input": "data/sample/release-readiness.json",
-  "heldOut": false,
+  "split": "sample",
   "statements": [
     { "id": "cap-est", "issue": "S2", "match": "should handle roughly 50k", "kind": "assertion" },
     { "id": "cap-untested", "issue": "S2", "match": "No load test has been run", "kind": "limitation" },

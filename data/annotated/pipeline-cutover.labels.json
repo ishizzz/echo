@@ -1,6 +1,6 @@
 {
   "input": "data/eval/pipeline-cutover.json",
-  "heldOut": true,
+  "split": "development",
   "statements": [
     { "id": "cap-est", "issue": "D2", "match": "we expect the new ingest service", "kind": "assertion" },
     { "id": "cap-untested", "issue": "D2", "match": "not run a full-volume test", "kind": "limitation" },

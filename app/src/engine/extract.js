@@ -1,14 +1,14 @@
 // Stage 1: turn issues into structured claims, then into the sets the later stages use.
 // The extractor is pluggable: any function issue -> Claim[] (see claim.js) can replace the rules.
 import { extractClaims, validateClaim } from './claim.js';
-import { tokens } from './text.js';
+import { profile, tokens } from './text.js';
 
 export function extract(issues, extractor = extractClaims) {
   const statements = [];
   let invalid = 0;
   for (const issue of issues) {
     for (const claim of extractor(issue)) {
-      if (validateClaim(claim).length) invalid += 1;
+      if (validateClaim(claim, issue).length) invalid += 1;
       else statements.push(claim);
     }
   }
@@ -24,7 +24,7 @@ export function extract(issues, extractor = extractClaims) {
     const of = (kind) => own.filter((c) => c.kind === kind);
     const limitations = of('limitation').map((c) => c.text);
 
-    for (const c of of('assertion')) assertions.push({ ...c, key: c.issueKey, tokens: tokens(c.text) });
+    for (const c of of('assertion')) assertions.push({ ...c, key: c.issueKey, tokens: tokens(c.text), profile: profile(c.text) });
     for (const c of of('target')) targets.push(c);
 
     // Any issue with a measured result is evidence, whatever its summary says.
@@ -34,7 +34,7 @@ export function extract(issues, extractor = extractClaims) {
         key: issue.key,
         refs: measured[0].refs,
         tokens: tokens([issue.summary, ...measured.map((c) => c.text), ...limitations].join(' ')),
-        measurements: measured.flatMap((c) => c.quantities.map((q) => ({ ...q, sentence: c.text }))),
+        measurements: measured.flatMap((c) => c.quantities.map((q) => ({ ...q, sentence: c.text, profile: profile(c.text) }))),
         limitations,
         failures: measured.filter((c) => c.outcome === 'fail').map((c) => c.text),
         recovered: measured.filter((c) => c.outcome === 'recovered').map((c) => c.text),

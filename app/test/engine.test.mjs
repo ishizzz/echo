@@ -302,7 +302,11 @@ test('negated failure words are not failures', () => {
 });
 
 test('every extracted claim matches the schema, and a custom extractor can replace the rules', () => {
-  for (const i of loadIssues()) for (const c of extractClaims(i)) assert.deepEqual(validateClaim(c), [], c.text);
+  for (const i of loadIssues()) for (const c of extractClaims(i)) assert.deepEqual(validateClaim(c, i), [], c.text);
+  const source = issue('XX-1', 'Anything', 'The API handles 5k rps.');
+  const quoted = extractClaims(source)[0];
+  assert.deepEqual(validateClaim(quoted, source), []);
+  assert.match(validateClaim({ ...quoted, text: 'The API handles 6k rps.' }, source)[0], /not an exact quote/);
   assert.ok(validateClaim({ id: 'x' }).length > 0);
 
   const custom = (i) => [
@@ -321,8 +325,64 @@ test('every extracted claim matches the schema, and a custom extractor can repla
     },
     { id: 'broken' },
   ];
-  const audit = auditIssues([issue('XX-1', 'Anything')], { extractor: custom, includeStatements: true });
+  const audit = auditIssues([issue('XX-1', 'Anything', 'Exports finish in under 30 ms.')], { extractor: custom, includeStatements: true });
   assert.equal(audit.claims[0].text, 'Exports finish in under 30 ms.');
   assert.equal(audit.statements[0].extractor, 'test-double');
   assert.equal(audit.stats.invalid, 1);
+});
+
+// Subject-aware evidence: a matching unit alone never makes a measurement count.
+
+const report = (key, text, cites = 'XX-1') => issue(key, 'Notes', `${text} See ${cites}.`);
+
+test('subject mismatch: another system with the same unit neither supports nor contradicts', () => {
+  const claim = issue('XX-1', 'Ingest', 'Ingest p95 latency is under 250 ms.');
+  const other = auditIssues([claim, report('XX-2', 'Dashboard p95 latency measured at 2,000 ms.')]);
+  assert.equal(other.claims[0].status, 'unverified');
+  assert.match(other.claims[0].dimensions.empirical.note, /about something else/);
+
+  const both = auditIssues([
+    claim,
+    report('XX-2', 'Dashboard p95 latency measured at 2,000 ms.'),
+    report('XX-3', 'Ingest p95 latency measured at 240 ms.'),
+  ]);
+  assert.equal(both.claims[0].status, 'supported');
+});
+
+test('metric mismatch: p50 does not verify p95, CPU does not verify error rate', () => {
+  const p50 = auditIssues([issue('XX-1', 'API', 'API p95 latency under 200 ms.'), report('XX-2', 'API p50 latency measured at 120 ms.')]);
+  assert.equal(p50.claims[0].status, 'unverified');
+  assert.match(p50.claims[0].dimensions.empirical.note, /different metric/);
+
+  const cpu = auditIssues([issue('XX-1', 'API', 'API error rate below 1%.'), report('XX-2', 'API CPU measured at 40% during the run.')]);
+  assert.ok(!['supported', 'contradicted'].includes(cpu.claims[0].status), cpu.claims[0].status);
+});
+
+test('scope mismatch: a staging result does not verify a production claim', () => {
+  const audit = auditIssues([
+    issue('XX-1', 'Checkout', 'Checkout handles 5,000 rps in production.'),
+    report('XX-2', 'Checkout peaked at 6,000 rps in staging.'),
+  ]);
+  assert.equal(audit.claims[0].status, 'unverified');
+  assert.match(audit.claims[0].dimensions.empirical.note, /in staging, but the claim is about production/);
+});
+
+test('ambiguous evidence: two subjects match equally and disagree', () => {
+  const ev = report('XX-2', 'Search API p95 latency measured at 150 ms. Checkout API p95 latency measured at 450 ms.');
+  const vague = auditIssues([issue('XX-1', 'API', 'API p95 latency under 200 ms.'), ev]);
+  assert.equal(vague.claims[0].status, 'unverified');
+  assert.match(vague.claims[0].dimensions.empirical.note, /Ambiguous evidence/);
+
+  // Naming the subject resolves it.
+  const specific = auditIssues([issue('XX-1', 'Checkout', 'Checkout API p95 latency under 200 ms.'), ev]);
+  assert.equal(specific.claims[0].status, 'contradicted');
+});
+
+test('a bare reading counts only when its issue is linked to the claim', () => {
+  const claim = issue('XX-1', 'Platform', 'The platform supports 50,000 concurrent users.');
+  const link = [{ type: 'Relates', direction: 'outward', key: 'XX-1' }];
+  const linked = issue('XX-2', 'Platform load test results', 'Peak load measured at 50,000 users.', { links: link });
+  assert.equal(auditIssues([claim, linked]).claims[0].status, 'supported');
+  const unlinked = issue('XX-2', 'Platform load test results', 'Peak load measured at 50,000 users.');
+  assert.notEqual(auditIssues([claim, unlinked]).claims[0].status, 'supported');
 });

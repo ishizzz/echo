@@ -1,0 +1,367 @@
+[
+  {
+    "scenario": "pipeline-cutover",
+    "split": "development",
+    "extraction": {
+      "overall": {
+        "tp": 15,
+        "fp": 1,
+        "fn": 5,
+        "precision": 0.9375,
+        "recall": 0.75
+      },
+      "byKind": {
+        "assertion": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.875,
+          "recall": 0.7
+        },
+        "limitation": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "measurement": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.8333333333333334
+        },
+        "target": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.5
+        }
+      },
+      "polarity": {
+        "correct": 7,
+        "total": 7,
+        "accuracy": 1
+      }
+    },
+    "grouping": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "rows": [
+      {
+        "name": "Ingest capacity",
+        "expected": "unverified",
+        "got": "unverified",
+        "ok": true,
+        "roles": [
+          {
+            "issue": "EVAL-2",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-3",
+            "expected": "strengthens",
+            "got": "strengthens",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-4",
+            "expected": "strengthens",
+            "got": "strengthens",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-14",
+            "expected": "origin",
+            "got": "missing",
+            "ok": false
+          },
+          {
+            "issue": "EVAL-5",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "name": "Rollback time",
+        "expected": "unsupported",
+        "got": "missing",
+        "ok": false,
+        "roles": [
+          {
+            "issue": "EVAL-4",
+            "expected": "origin",
+            "got": "missing",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "name": "Ingest latency",
+        "expected": "supported",
+        "got": "contradicted",
+        "ok": false,
+        "roles": [
+          {
+            "issue": "EVAL-6",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-5",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "name": "Dashboard latency",
+        "expected": "supported",
+        "got": "supported",
+        "ok": true,
+        "roles": [
+          {
+            "issue": "EVAL-7",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-8",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "name": "Schema validation",
+        "expected": "disputed",
+        "got": "unsupported",
+        "ok": false,
+        "roles": [
+          {
+            "issue": "EVAL-9",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-10",
+            "expected": "disputes",
+            "got": "missing",
+            "ok": false
+          }
+        ]
+      },
+      {
+        "name": "Dedup",
+        "expected": "contradicted",
+        "got": "unsupported",
+        "ok": false,
+        "roles": [
+          {
+            "issue": "EVAL-12",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-13",
+            "expected": "evidence",
+            "got": "missing",
+            "ok": false
+          }
+        ]
+      }
+    ],
+    "verdict": {
+      "correct": 2,
+      "total": 6,
+      "accuracy": 0.3333333333333333
+    },
+    "provenance": {
+      "correct": 10,
+      "total": 14,
+      "accuracy": 0.7142857142857143
+    },
+    "abstention": {
+      "rate": 0.6666666666666666,
+      "expected": 0.5
+    }
+  },
+  {
+    "scenario": "release-readiness",
+    "split": "sample",
+    "extraction": {
+      "overall": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      "byKind": {
+        "assertion": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "limitation": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "measurement": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "polarity": {
+        "correct": 7,
+        "total": 7,
+        "accuracy": 1
+      }
+    },
+    "grouping": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "rows": [
+      {
+        "name": "Capacity",
+        "expected": "unverified",
+        "got": "unverified",
+        "ok": true,
+        "roles": [
+          {
+            "issue": "EVAL-2",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-3",
+            "expected": "strengthens",
+            "got": "strengthens",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-4",
+            "expected": "repeats",
+            "got": "repeats",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-6",
+            "expected": "strengthens",
+            "got": "strengthens",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-5",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "name": "Load testing done",
+        "expected": "supported",
+        "got": "supported",
+        "ok": true,
+        "roles": [
+          {
+            "issue": "EVAL-6",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-5",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "name": "SSO",
+        "expected": "supported",
+        "got": "supported",
+        "ok": true,
+        "roles": [
+          {
+            "issue": "EVAL-7",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-8",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "name": "Migration",
+        "expected": "contradicted",
+        "got": "contradicted",
+        "ok": true,
+        "roles": [
+          {
+            "issue": "EVAL-9",
+            "expected": "origin",
+            "got": "origin",
+            "ok": true
+          },
+          {
+            "issue": "EVAL-10",
+            "expected": "evidence",
+            "got": "evidence",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "verdict": {
+      "correct": 4,
+      "total": 4,
+      "accuracy": 1
+    },
+    "provenance": {
+      "correct": 11,
+      "total": 11,
+      "accuracy": 1
+    },
+    "abstention": {
+      "rate": 0.25,
+      "expected": 0.25
+    }
+  }
+]

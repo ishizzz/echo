@@ -24,8 +24,21 @@ test('scores extraction, grouping, verdicts, provenance and abstention', () => {
   };
   const r = evaluateScenario(labels, keys, audit);
   assert.deepEqual([r.extraction.overall.tp, r.extraction.overall.fp, r.extraction.overall.fn], [2, 1, 1]);
-  assert.deepEqual([r.grouping.tp, r.grouping.fp, r.grouping.fn], [0, 0, 1]);
+  assert.deepEqual([r.grouping.conditional.tp, r.grouping.conditional.fp, r.grouping.conditional.fn], [0, 0, 1]);
+  // End to end, the spurious T-2#2 shares a group with gold member b: one false-positive pair.
+  assert.deepEqual([r.grouping.endToEnd.tp, r.grouping.endToEnd.fp, r.grouping.endToEnd.fn], [0, 1, 1]);
   assert.equal(r.verdict.accuracy, 0);
   assert.equal(r.provenance.correct, 1);
   assert.equal(r.abstention.rate, 1);
+});
+
+test('end-to-end grouping counts a missed member as a lost pair', () => {
+  const audit = {
+    statements: [st('T-1#1', 'T-1', 'API handles 5k rps')],
+    claims: [{ members: ['T-1#1'], status: 'unsupported', provenance: [] }],
+    negated: [],
+  };
+  const r = evaluateScenario(labels, keys, audit);
+  assert.equal(r.grouping.conditional.tp + r.grouping.conditional.fn, 0);
+  assert.deepEqual([r.grouping.endToEnd.tp, r.grouping.endToEnd.fn], [0, 1]);
 });

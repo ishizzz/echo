@@ -144,6 +144,46 @@ export function quantities(text) {
   return found;
 }
 
+// What a measurement or claim is about, beyond its number:
+//   metrics: what is measured (latency, error rate...), stats: which statistic (p95, mean...),
+//   scopes: where (production, staging...), subject: the remaining content words (checkout, ingest...).
+const METRICS = [
+  ['latency', /\b(latency|response times?|duration)\b/i],
+  ['throughput', /\b(throughput|rps|requests? per second|per second)\b/i],
+  ['error rate', /\berror(s| rates?)?\b/i],
+  ['cpu', /\bcpu\b/i],
+  ['memory', /\b(memory|ram)\b/i],
+  ['availability', /\b(uptime|availability)\b/i],
+  ['coverage', /\bcoverage\b/i],
+];
+const SCOPES = [
+  ['production', /\b(production|prod)\b/i],
+  ['staging', /\bstaging\b/i],
+  ['development', /\b(dev|development) (env\w*|cluster)\b/i],
+  ['test environment', /\btest (env\w*|cluster)\b/i],
+  ['single node', /\bsingle[- ]node\b/i],
+  ['canary', /\bcanary\b/i],
+];
+const STATS = /\b(p\d{2}|avg|average|mean|median)\b/gi;
+// Words that describe the measurement itself, not the thing measured.
+const GENERIC = new Set(
+  (
+    'latency duration capacity error rate cpu memory ram uptime availability coverage avg average mean median ' +
+    'users ms rps record check percent % second minute hour request measur observ logg benchmark sustain peak load ' +
+    'production prod staging canary single node environment env time'
+  ).split(' ')
+);
+
+export function profile(text) {
+  const subject = new Set([...tokens(text)].filter((t) => !GENERIC.has(t) && !/^p\d{2}$/.test(t)));
+  return {
+    subject,
+    metrics: METRICS.filter(([, re]) => re.test(text)).map(([name]) => name),
+    stats: [...new Set((text.match(STATS) ?? []).map((x) => x.toLowerCase().replace('average', 'avg').replace('mean', 'avg')))],
+    scopes: SCOPES.filter(([, re]) => re.test(text)).map(([name]) => name),
+  };
+}
+
 export const references = (text) => [...new Set((text ?? '').match(KEY_PATTERN) ?? [])];
 
 // Certainty of a sentence: hedged wording is low, absolute wording is high.
