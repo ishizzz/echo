@@ -17,6 +17,7 @@ const projectKey = args[args.indexOf('--project') + 1];
 const { JIRA_SITE, JIRA_EMAIL, JIRA_API_TOKEN } = process.env;
 
 if (!args.includes('--project') || !projectKey || projectKey.startsWith('--')) fail('Missing --project <KEY>');
+if (!/^[A-Z][A-Z0-9_]+$/.test(projectKey)) fail(`Invalid project key: ${projectKey}`);
 if (!JIRA_SITE || !JIRA_EMAIL || !JIRA_API_TOKEN) fail('Set JIRA_SITE, JIRA_EMAIL and JIRA_API_TOKEN');
 
 const auth = `Basic ${Buffer.from(`${JIRA_EMAIL}:${JIRA_API_TOKEN}`).toString('base64')}`;
@@ -77,13 +78,24 @@ async function main() {
 
   const meta = await jira('GET', `/rest/api/3/issue/createmeta/${encodeURIComponent(projectKey)}/issuetypes`);
   const issueTypes = new Set((meta.issueTypes ?? meta.values ?? []).map((t) => t.name));
-  const linkTypes = new Set((await jira('GET', '/rest/api/3/issueLinkType')).issueLinkTypes.map((t) => t.name));
+  const linkTypes = new Map(
+    (await jira('GET', '/rest/api/3/issueLinkType')).issueLinkTypes.map((t) => [t.name, { inward: t.inward, outward: t.outward }])
+  );
   const existing = await findExisting(dataset);
+  const { count: total } = await jira('POST', '/rest/api/3/search/approximate-count', {
+    jql: `project = "${projectKey}"`,
+  });
+  const others = Math.max(0, total - Object.keys(existing).length);
 
   const plan = buildPlan(dataset, { existing, issueTypes, linkTypes });
   if (plan.errors.length) fail(plan.errors.join('\n'));
 
-  console.log(`Site: ${JIRA_SITE}  Project: ${projectKey}  Mode: ${apply ? 'APPLY' : 'DRY RUN'}\n`);
+  console.log(`Site: ${JIRA_SITE}  Project: ${projectKey}  Mode: ${apply ? 'APPLY' : 'DRY RUN'}`);
+  console.log(`Project has ${total} issues (${Object.keys(existing).length} from earlier sample imports, ${others} other).\n`);
+  // A dedicated test project should hold nothing but sample issues.
+  if (apply && others && !args.includes('--allow-nonempty')) {
+    fail(`${projectKey} has ${others} non-sample issues. Use a dedicated project, or pass --allow-nonempty.`);
+  }
   console.log(`Issues to create (${plan.createIssues.length}):`);
   for (const id of plan.createIssues) {
     const s = dataset.issues.find((i) => i.id === id);
@@ -91,7 +103,10 @@ async function main() {
   }
   console.log(`Issues already present (${plan.skipIssues.length}): ${plan.skipIssues.map((s) => s.key).join(', ') || '-'}`);
   console.log(`Links to create (${plan.createLinks.length}):`);
-  for (const l of plan.createLinks) console.log(`  + ${l.from} ${l.type} ${l.to}`);
+  const summary = (id) => dataset.issues.find((i) => i.id === id).summary;
+  for (const l of plan.createLinks) {
+    console.log(`  + ${l.from} ${linkTypes.get(l.type).outward} ${l.to}  (${summary(l.from)} -> ${summary(l.to)})`);
+  }
   console.log(`Links already present: ${plan.skipLinks.length}\n`);
 
   if (!apply) {
@@ -116,14 +131,14 @@ async function main() {
     console.log(`Created ${created.key} (${id})`);
   }
 
-  // inwardIssue is the link source: it gets the outward wording ("from blocks to").
+  // Per the Jira REST spec, outwardIssue is the "from" issue: from blocks to.
   for (const l of plan.createLinks) {
     await jira('POST', '/rest/api/3/issueLink', {
       type: { name: l.type },
-      inwardIssue: { key: keys[l.from] },
-      outwardIssue: { key: keys[l.to] },
+      outwardIssue: { key: keys[l.from] },
+      inwardIssue: { key: keys[l.to] },
     });
-    console.log(`Linked ${keys[l.from]} ${l.type} ${keys[l.to]}`);
+    console.log(`Linked ${keys[l.from]} ${linkTypes.get(l.type).outward} ${keys[l.to]}`);
   }
   console.log('\nDone.');
 }

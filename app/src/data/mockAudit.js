@@ -102,14 +102,14 @@ export const MOCK_AUDIT = {
     },
     {
       id: 'claim-migration',
-      text: 'The payments migration completed with zero data loss.',
+      text: 'All payment records reconciled without discrepancies after the migration.',
       status: 'contradicted',
       verdict:
-        'Contradicted. The reconciliation report found mismatched records, so "zero data loss" is not accurate.',
+        'Contradicted. The reconciliation report found 12 mismatched payment records, so the records did not all reconcile.',
       dimensions: {
         independence: { level: 'medium', note: 'One ticket and one independent report.' },
-        empirical: { level: 'contradicts', note: '12 of 1.2M records mismatched after migration.' },
-        certainty: { level: 'high', note: 'Ticket states "zero data loss" as fact.' },
+        empirical: { level: 'contradicts', note: '12 of 1.2M payment records mismatched after migration.' },
+        certainty: { level: 'high', note: 'Ticket states "all records reconciled" as fact.' },
       },
       provenance: [
         {
@@ -117,7 +117,7 @@ export const MOCK_AUDIT = {
           kind: 'Jira ticket',
           title: 'Migrate payments to new ledger',
           role: 'origin',
-          quote: 'Migration done. Zero data loss.',
+          quote: 'Migration done. All payment records reconciled without discrepancies.',
           note: 'No reconciliation linked.',
         },
         {
@@ -125,7 +125,7 @@ export const MOCK_AUDIT = {
           kind: 'Reconciliation report',
           title: 'Post-migration ledger check',
           role: 'evidence',
-          quote: '12 records with amount mismatches out of 1,204,331.',
+          quote: '12 payment records with amount mismatches out of 1,204,331.',
           note: 'Independent check. Disagrees with the ticket.',
         },
       ],

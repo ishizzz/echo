@@ -66,7 +66,8 @@
       "parent": "S1",
       "summary": "SSO integration with Okta, Azure AD and Google",
       "description": [
-        "SSO login works with all supported identity providers. Tested, see the test results ticket."
+        "Supported identity providers for Release 2.4: Okta, Azure AD and Google. No other providers are in scope for this release.",
+        "SSO login works with all supported identity providers."
       ]
     },
     {
@@ -76,8 +77,8 @@
       "summary": "SSO test results",
       "description": [
         "SYNTHETIC SAMPLE RESULT. Generated for the Echo demo; no real system was tested.",
-        "Automated suite: 214 of 214 checks passed across Okta, Azure AD and Google for {{S7}}.",
-        "Manual QA sign-off by a separate team: login, logout and session expiry verified for each provider."
+        "Automated suite: 214 of 214 checks passed for Okta, Azure AD and Google, all three providers in scope for {{S7}}.",
+        "Manual QA sign-off by a separate team: login, logout and session expiry verified for each of the three providers."
       ]
     },
     {
@@ -86,7 +87,7 @@
       "parent": "S1",
       "summary": "Migrate payments to new ledger",
       "description": [
-        "Migration complete. Zero data loss."
+        "Migration complete. All payment records reconciled without discrepancies."
       ]
     },
     {
@@ -96,7 +97,7 @@
       "summary": "Incident: payment amount mismatches after ledger migration",
       "description": [
         "SYNTHETIC SAMPLE INCIDENT. Generated for the Echo demo; no real incident occurred.",
-        "Post-migration reconciliation found 12 records with amount mismatches out of 1,204,331 after {{S9}}."
+        "Post-migration reconciliation found 12 payment records with amount mismatches out of 1,204,331 after {{S9}}."
       ]
     }
   ],

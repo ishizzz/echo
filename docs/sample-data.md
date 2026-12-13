@@ -11,9 +11,9 @@ Test results and the incident are labeled `SYNTHETIC SAMPLE` and every descripti
 | S4 | Story | Strengthens to "supports 50,000", cites S3 |
 | S5 | Task | Synthetic load test: only 30k measured |
 | S6 | Task | Checklist: "Capacity: verified" |
-| S7 | Story | SSO claim |
-| S8 | Task | Synthetic SSO test results (supports S7) |
-| S9 | Story | Payments migration: "zero data loss" |
+| S7 | Story | SSO claim; supported providers are Okta, Azure AD and Google only |
+| S8 | Task | Synthetic SSO test results covering all three providers (supports S7) |
+| S9 | Story | Payments migration: "all records reconciled without discrepancies" |
 | S10 | Bug | Synthetic incident contradicting S9 |
 
 ## Import

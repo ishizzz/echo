@@ -64,7 +64,7 @@ test('sample audit: finds the four claims with the right verdicts', () => {
   assert.equal(audit.isMock, false);
   const byStatus = Object.fromEntries(audit.claims.map((c) => [c.text, c.status]));
   assert.deepEqual(byStatus, {
-    'Migration complete. Zero data loss.': 'contradicted',
+    'Migration complete. All payment records reconciled without discrepancies.': 'contradicted',
     'Capacity: verified. Platform scales to 50,000 concurrent users.': 'unverified',
     'Load testing: done.': 'supported',
     'SSO login works with all supported identity providers.': 'supported',
@@ -89,6 +89,22 @@ test('sample audit: capacity claim traces back to one estimate', () => {
   assert.equal(claim.dimensions.empirical.level, 'partial');
   assert.match(claim.dimensions.empirical.note, /30,000 users, 60% of the claimed 50,000/);
   assert.match(claim.dimensions.certainty.note, /Rose from .* in ECHO-2 to "verified" in ECHO-6/);
+});
+
+test('sample audit: SSO evidence covers the full provider list, which is context not a claim', () => {
+  const claims = auditIssues(loadIssues()).claims;
+  assert.ok(claims.every((c) => !/Supported identity providers for Release/.test(c.text)));
+  const sso = claims.find((c) => c.text.startsWith('SSO login'));
+  const evidence = sso.provenance.find((p) => p.role === 'evidence');
+  assert.equal(evidence.id, 'ECHO-8');
+  assert.match(evidence.quote, /Okta, Azure AD and Google, all three providers/);
+});
+
+test('sample audit: reconciliation claim is contradicted by the mismatch report', () => {
+  const claim = auditIssues(loadIssues()).claims.find((c) => c.status === 'contradicted');
+  assert.equal(claim.text, 'Migration complete. All payment records reconciled without discrepancies.');
+  assert.deepEqual(claim.provenance.map((p) => [p.id, p.role]), [['ECHO-9', 'origin'], ['ECHO-10', 'evidence']]);
+  assert.match(claim.verdict, /12 payment records with amount mismatches/);
 });
 
 test('claims with no evidence are unsupported', () => {

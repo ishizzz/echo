@@ -5,7 +5,11 @@ import { buildPlan, renderText, sampleLabel, toAdf, validateDataset } from './sa
 
 const dataset = JSON.parse(await readFile(new URL('../../data/sample/release-readiness.json', import.meta.url), 'utf8'));
 const allTypes = new Set(['Epic', 'Story', 'Task', 'Bug']);
-const allLinks = new Set(['Relates', 'Blocks']);
+// Same shape as /rest/api/3/issueLinkType on a default Jira site.
+const allLinks = new Map([
+  ['Relates', { inward: 'relates to', outward: 'relates to' }],
+  ['Blocks', { inward: 'is blocked by', outward: 'blocks' }],
+]);
 
 test('sample dataset is valid and sized for the demo', () => {
   assert.deepEqual(validateDataset(dataset), []);
@@ -57,11 +61,10 @@ test('buildPlan creates everything on an empty project', () => {
   assert.equal(plan.createLinks.length, dataset.links.length);
 });
 
-test('buildPlan is idempotent: existing issues and links are skipped in either direction', () => {
+test('buildPlan is idempotent: existing issues and links are skipped', () => {
   const existing = {
     S2: { key: 'ECHO-2', outwardLinks: [], inwardLinks: [] },
-    // S3 -> S2 recorded as an inward link on S3 (reverse direction) still counts.
-    S3: { key: 'ECHO-3', outwardLinks: [], inwardLinks: [{ type: 'Relates', key: 'ECHO-2' }] },
+    S3: { key: 'ECHO-3', outwardLinks: [{ type: 'Relates', key: 'ECHO-2' }], inwardLinks: [] },
   };
   const plan = buildPlan(dataset, { existing, issueTypes: allTypes, linkTypes: allLinks });
   assert.deepEqual(plan.skipIssues.map((s) => s.key), ['ECHO-2', 'ECHO-3']);
@@ -69,8 +72,52 @@ test('buildPlan is idempotent: existing issues and links are skipped in either d
   assert.deepEqual(plan.skipLinks, [{ type: 'Relates', from: 'S3', to: 'S2' }]);
 });
 
+test('buildPlan: a symmetric link counts in either direction', () => {
+  const existing = {
+    S2: { key: 'ECHO-2', outwardLinks: [], inwardLinks: [] },
+    // Stored as ECHO-2 relates to ECHO-3, the reverse of the dataset. Same meaning.
+    S3: { key: 'ECHO-3', outwardLinks: [], inwardLinks: [{ type: 'Relates', key: 'ECHO-2' }] },
+  };
+  const plan = buildPlan(dataset, { existing, issueTypes: allTypes, linkTypes: allLinks });
+  assert.deepEqual(plan.errors, []);
+  assert.deepEqual(plan.skipLinks, [{ type: 'Relates', from: 'S3', to: 'S2' }]);
+});
+
+test('buildPlan: a directional link must match direction', () => {
+  const blocksLink = { type: 'Blocks', from: 'S10', to: 'S6' };
+
+  // ECHO-10 blocks ECHO-6, as the dataset says: skipped, not duplicated.
+  const correct = buildPlan(dataset, {
+    existing: {
+      S6: { key: 'ECHO-6', outwardLinks: [], inwardLinks: [{ type: 'Blocks', key: 'ECHO-10' }] },
+      S10: { key: 'ECHO-10', outwardLinks: [{ type: 'Blocks', key: 'ECHO-6' }], inwardLinks: [] },
+    },
+    issueTypes: allTypes,
+    linkTypes: allLinks,
+  });
+  assert.ok(correct.skipLinks.some((l) => l.from === 'S10' && l.type === 'Blocks'));
+  assert.ok(!correct.createLinks.some((l) => l.from === 'S10' && l.type === 'Blocks'));
+
+  // ECHO-6 blocks ECHO-10, the opposite: reported, never silently skipped or duplicated.
+  const reversed = buildPlan(dataset, {
+    existing: {
+      S6: { key: 'ECHO-6', outwardLinks: [{ type: 'Blocks', key: 'ECHO-10' }], inwardLinks: [] },
+      S10: { key: 'ECHO-10', outwardLinks: [], inwardLinks: [{ type: 'Blocks', key: 'ECHO-6' }] },
+    },
+    issueTypes: allTypes,
+    linkTypes: allLinks,
+  });
+  assert.ok(reversed.errors.some((e) => e.includes('ECHO-6 already blocks ECHO-10')));
+  assert.ok(!reversed.createLinks.some((l) => l.from === blocksLink.from && l.type === blocksLink.type));
+  assert.ok(!reversed.skipLinks.some((l) => l.from === 'S10' && l.type === 'Blocks'));
+});
+
 test('buildPlan reports missing issue and link types', () => {
-  const plan = buildPlan(dataset, { existing: {}, issueTypes: new Set(['Task']), linkTypes: new Set(['Relates']) });
+  const plan = buildPlan(dataset, {
+    existing: {},
+    issueTypes: new Set(['Task']),
+    linkTypes: new Map([['Relates', { inward: 'relates to', outward: 'relates to' }]]),
+  });
   assert.ok(plan.errors.some((e) => e.includes('Epic')));
   assert.ok(plan.errors.some((e) => e.includes('Blocks')));
 });

@@ -45,6 +45,7 @@ export function toAdf(paragraphs, keys, note) {
 }
 
 // existing: { [sampleId]: { key, outwardLinks: [{ type, key }], inwardLinks: [{ type, key }] } }
+// linkTypes: Map of name -> { inward, outward } from /rest/api/3/issueLinkType
 export function buildPlan(dataset, { existing, issueTypes, linkTypes }) {
   const errors = [];
 
@@ -62,12 +63,20 @@ export function buildPlan(dataset, { existing, issueTypes, linkTypes }) {
   for (const link of dataset.links ?? []) {
     const from = existing[link.from];
     const to = existing[link.to];
-    // A link of this type between the pair, in either direction, counts as present.
-    const already =
-      from &&
-      to &&
-      [...from.outwardLinks, ...from.inwardLinks].some((l) => l.type === link.type && l.key === to.key);
-    (already ? skipLinks : createLinks).push(link);
+    const has = (list) => list.some((l) => l.type === link.type && l.key === to.key);
+    // On issue X, an outward link to Y reads "X <outward> Y", e.g. "X blocks Y".
+    const forward = from && to && has(from.outwardLinks);
+    const reverse = from && to && has(from.inwardLinks);
+    const type = linkTypes.get(link.type);
+    // Symmetric types ("relates to" both ways) have no direction to get wrong.
+    const symmetric = type && type.inward.toLowerCase() === type.outward.toLowerCase();
+
+    if (forward || (reverse && symmetric)) skipLinks.push(link);
+    else if (reverse) {
+      errors.push(
+        `${to.key} already ${type.outward} ${from.key}, the opposite of the dataset (${from.key} ${type.outward} ${to.key}). Fix it in Jira first.`
+      );
+    } else createLinks.push(link);
   }
 
   return { errors, createIssues, skipIssues, createLinks, skipLinks };
