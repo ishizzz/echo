@@ -106,7 +106,7 @@ test('client-sent limits, issue text or a higher ceiling are ignored', async () 
   assert.equal(f.count(), 0);
 });
 
-test('the paid model is imported only by the resolver, which hands it only to runEvalCall', () => {
+test('the paid model is imported only by the eval resolver and the AI audit worker, each passing it to one guarded call', () => {
   const files = [];
   const walk = (dir) => {
     for (const f of readdirSync(dir)) {
@@ -117,10 +117,15 @@ test('the paid model is imported only by the resolver, which hands it only to ru
   };
   walk(new URL('../src', import.meta.url).pathname);
   const importers = files.filter((f) => /from\s+['"]@forge\/llm['"]|require\(['"]@forge\/llm/.test(readFileSync(f, 'utf8')));
-  assert.deepEqual(importers.map((f) => f.split('/src/')[1]), ['resolvers/index.js']);
-  const src = readFileSync(importers[0], 'utf8');
-  assert.equal(src.match(/\bchat\b/g).length, 2, 'chat is imported once and passed once');
-  assert.match(src, /runEvalCall\(payload, \{ \.\.\.evalDeps\(context\), chat \}\)/);
+  const names = importers.map((f) => f.split('/src/')[1]).sort();
+  assert.deepEqual(names, ['ai/consumer.js', 'resolvers/index.js']);
+  const read = (name) => readFileSync(importers.find((f) => f.endsWith(name)), 'utf8');
+  const resolver = read('resolvers/index.js');
+  assert.equal(resolver.match(/\bchat\b/g).length, 2, 'chat is imported once and passed once');
+  assert.match(resolver, /runEvalCall\(payload, \{ \.\.\.evalDeps\(context\), chat \}\)/);
+  const worker = read('ai/consumer.js');
+  assert.equal(worker.match(/\bchat\b/g).length, 2, 'chat is imported once and passed once');
+  assert.match(worker, /processEvent\([^)]*chat \}\)/);
 });
 
 test('a missing or unreadable ledger or kill switch refuses the call', async () => {

@@ -13,6 +13,7 @@ import { invoke } from "@forge/bridge";
 import MockAudit from "./MockAudit";
 import LiveIssues from "./LiveIssues";
 import DevEvaluation from "./DevEvaluation";
+import RecordedDemo from "./RecordedDemo";
 import { panelStyle } from "./styles";
 
 const App = () => {
@@ -35,12 +36,18 @@ const App = () => {
       <Tabs id="echo-modes">
         <TabList>
           <Tab>Demo audit (mock)</Tab>
+          <Tab>Recorded AI demo</Tab>
           <Tab>Live Jira data</Tab>
           {showEval && <Tab>LLM evaluation (dev)</Tab>}
         </TabList>
         <TabPanel>
           <Box xcss={panelStyle}>
             <MockAudit />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={panelStyle}>
+            <RecordedDemo />
           </Box>
         </TabPanel>
         <TabPanel>

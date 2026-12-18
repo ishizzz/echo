@@ -2,6 +2,7 @@
 import React from 'react';
 import { Box, Code, DynamicTable, Em, Heading, Inline, Lozenge, Stack, Strong, Text } from '@forge/react';
 import { cardStyle, stepStyle } from './styles';
+import { nextStep } from './nextStep';
 
 const STATUS = {
   supported: { label: 'Supported', appearance: 'success' },
@@ -76,13 +77,32 @@ const Summary = ({ claims }) => (
   />
 );
 
-const ProvenanceStep = ({ step, index }) => (
+// Who said it, in order: origin -> repeats/strengthens, then evidence and disputes.
+const ProvenanceChain = ({ steps }) => (
+  <Inline space="space.050" alignBlock="center" shouldWrap>
+    {steps.map((s, i) => (
+      <Inline key={`${s.id}-${s.role}`} space="space.050" alignBlock="center">
+        {i > 0 && <Text>{s.role === 'evidence' || s.role === 'disputes' ? '·' : '→'}</Text>}
+        <Code>{s.id}</Code>
+        <Lozenge appearance={ROLES[s.role]?.appearance ?? 'default'}>{ROLES[s.role]?.label ?? s.role}</Lozenge>
+      </Inline>
+    ))}
+  </Inline>
+);
+
+// Which extractor read this issue, when the audit used more than one kind.
+const SOURCE = { ai: { label: 'AI', appearance: 'inprogress' }, rules: { label: 'Rules', appearance: 'default' } };
+
+const ProvenanceStep = ({ step, index, sourceOf }) => (
   <Box xcss={stepStyle}>
     <Stack space="space.050">
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <Text>{index + 1}.</Text>
         <Lozenge appearance={ROLES[step.role]?.appearance ?? 'default'}>{ROLES[step.role]?.label ?? step.role}</Lozenge>
         <Code>{step.id}</Code>
+        {sourceOf && SOURCE[sourceOf(step.id)] && (
+          <Lozenge appearance={SOURCE[sourceOf(step.id)].appearance}>{SOURCE[sourceOf(step.id)].label}</Lozenge>
+        )}
         <Text>
           {step.kind}: {step.title}
         </Text>
@@ -98,14 +118,22 @@ const ProvenanceStep = ({ step, index }) => (
   </Box>
 );
 
-const ClaimCard = ({ claim }) => (
+const ClaimCard = ({ claim, sourceOf }) => (
   <Box xcss={cardStyle}>
     <Stack space="space.200">
       <Inline space="space.100" alignBlock="center" shouldWrap>
         {statusLozenge(claim.status, true)}
         <Strong>{claim.text}</Strong>
       </Inline>
-      <Text>{claim.verdict}</Text>
+      <Text>
+        <Strong>Why: </Strong>
+        {claim.verdict}
+      </Text>
+      <Text>
+        <Strong>Next step: </Strong>
+        {nextStep(claim)}
+      </Text>
+      <ProvenanceChain steps={claim.provenance} />
 
       <Stack space="space.100">
         {DIMENSIONS.map((d) => (
@@ -120,14 +148,14 @@ const ClaimCard = ({ claim }) => (
       <Heading size="small">Provenance</Heading>
       <Stack space="space.150">
         {claim.provenance.map((step, i) => (
-          <ProvenanceStep key={step.id} step={step} index={i} />
+          <ProvenanceStep key={`${step.id}-${step.role}`} step={step} index={i} sourceOf={sourceOf} />
         ))}
       </Stack>
     </Stack>
   </Box>
 );
 
-const AuditView = ({ audit }) => (
+const AuditView = ({ audit, sourceOf }) => (
   <Stack space="space.300">
     <Summary claims={audit.claims} />
 
@@ -143,7 +171,7 @@ const AuditView = ({ audit }) => (
     </Box>
 
     {audit.claims.map((claim) => (
-      <ClaimCard key={claim.id} claim={claim} />
+      <ClaimCard key={claim.id} claim={claim} sourceOf={sourceOf} />
     ))}
 
     <NotAudited title="Goals and requirements (not audited as facts)" items={audit.targets} />

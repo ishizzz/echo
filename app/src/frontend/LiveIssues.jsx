@@ -16,6 +16,7 @@ import {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import AuditView from './AuditView';
+import LiveAiAudit from './AiAudit';
 
 const STATUS_APPEARANCE = { done: 'success', indeterminate: 'inprogress', new: 'default' };
 
@@ -175,7 +176,10 @@ const LiveIssues = () => {
 
       {audit && (
         <Stack space="space.200">
-          <Heading size="medium">Audit: {audit.audit.scope}</Heading>
+          <Inline space="space.100" alignBlock="center">
+            <Heading size="medium">Audit: {audit.audit.scope}</Heading>
+            <Lozenge isBold>Rule-based · free</Lozenge>
+          </Inline>
           <Text>
             Analyzed {audit.audit.stats.issues} issues: {audit.audit.stats.assertions} claim statements,{' '}
             {audit.audit.stats.evidence} evidence issues. {audit.audit.claims.length} claims,{' '}
@@ -187,6 +191,7 @@ const LiveIssues = () => {
           ) : (
             <EmptyState header="No claims found" description="No statements with numbers or claim language were found." />
           )}
+          <LiveAiAudit project={selected} />
         </Stack>
       )}
 

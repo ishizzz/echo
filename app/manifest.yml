@@ -6,9 +6,16 @@ modules:
         function: resolver
       render: native
       title: Echo
+  consumer:
+    - key: echo-ai-audit-consumer
+      queue: echo-ai-audit
+      function: ai-audit-worker
   function:
     - key: resolver
       handler: index.handler
+    - key: ai-audit-worker
+      handler: ai/consumer.handler
+      timeoutSeconds: 300
   llm:
     - key: echo-llm
       model:

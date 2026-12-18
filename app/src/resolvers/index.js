@@ -6,6 +6,10 @@ import { chat } from '@forge/llm';
 import { kvs } from '@forge/kvs';
 import { evalStatus, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';
 import { selfTest } from '../eval/selftest.js';
+import { Queue } from '@forge/events';
+import { QUEUE, aiAuditResult, jobStatus, liveGate, planAudit, startAudit } from '../ai/audit.js';
+import { recordedAudit, recordedScenarios } from '../ai/recorded.js';
+import { killed } from '../eval/budget.js';
 
 const resolver = new Resolver();
 
@@ -78,5 +82,49 @@ resolver.define('llmBudgetInit', ({ context }) => initBudget(evalDeps(context)))
 resolver.define('llmKill', ({ context }) => killSwitch(evalDeps(context)));
 // Checks the safeguards against real storage with a sentinel instead of the model.
 resolver.define('llmSelfTest', ({ context }) => selfTest({ ...evalDeps(context), deployMarker: context.appVersion ?? null }));
+
+// AI-enhanced audit. Issues are always read as the current user, so Jira permissions apply to
+// estimates, jobs and cached results alike. Paid calls run only in the background job (ai/consumer.js).
+const aiDeps = (context) => ({ env: process.env, context, store: kvs });
+const withIssues = async (payload, fn) => {
+  const projectId = projectIdOf(payload);
+  if (!projectId) return NO_PROJECT;
+  try {
+    const { issues, truncated } = await listProjectIssues(projectId);
+    return await fn(projectId, issues, truncated);
+  } catch (e) {
+    return toErrorResult(e);
+  }
+};
+
+resolver.define('aiAuditEstimate', ({ payload, context }) =>
+  withIssues(payload, async (projectId, issues) => {
+    const g = liveGate(process.env, context, projectId);
+    if (!g.ok) return { ok: true, enabled: false, reason: g.reason };
+    const off = await killed(kvs, process.env).catch(() => 'Kill switch state unknown.');
+    if (off) return { ok: true, enabled: false, reason: `Paid calls are switched off: ${off}` };
+    return { ok: true, enabled: true, plan: await planAudit(issues, kvs) };
+  })
+);
+
+resolver.define('aiAuditStart', ({ payload, context }) =>
+  withIssues(payload, (projectId, issues) => startAudit({ projectId, issues, ...aiDeps(context), queue: new Queue({ key: QUEUE }) }))
+);
+
+resolver.define('aiAuditStatus', ({ payload }) => jobStatus(payload?.jobId, { store: kvs }));
+
+resolver.define('aiAuditResult', ({ payload, context }) =>
+  withIssues(payload, (projectId, issues, truncated) => {
+    const g = liveGate(process.env, context, projectId);
+    if (!g.ok) return { ok: false, error: { message: g.reason } };
+    const scope = String(payload?.projectName ?? 'Selected project').slice(0, 100);
+    const jobId = /^[\w-]{1,40}$/.test(payload?.jobId ?? '') ? payload.jobId : null;
+    return aiAuditResult({ issues, scope, store: kvs, truncated, jobId });
+  })
+);
+
+// Recorded AI demo: open to everyone, no model calls.
+resolver.define('recordedScenarios', () => recordedScenarios());
+resolver.define('recordedAudit', ({ payload }) => recordedAudit(String(payload?.scenario ?? '')));
 
 export const handler = resolver.getDefinitions();
