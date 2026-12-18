@@ -32,7 +32,7 @@ export function parse(text) {
 
 function main() {
   const since = process.argv[2] ?? '24h';
-  const out = execFileSync('forge', ['logs', '-e', 'development', '--since', since, '-n', '20000'], {
+  const out = execFileSync('forge', ['logs', '-e', 'development', '--since', since, '-n', '10000'], {
     cwd: new URL('../app/', import.meta.url),
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
