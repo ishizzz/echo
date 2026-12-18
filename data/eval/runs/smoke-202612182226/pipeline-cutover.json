@@ -1,0 +1,113 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "EVAL-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Sustained ingest throughput measured at 6,500 records per second over 4 hours.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "6,500",
+                "value": 6500,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Ingest p95 latency measured at 240 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "240",
+                "value": 240,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "One flaky connector test failed once and passed on retry.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "recovered",
+            "about": {
+              "subject": "connector test"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "The full 8,000 records per second load was not tested.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "not tested"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2252,
+        "output_tokens": 613,
+        "total_tokens": 2865
+      },
+      "ms": 3182,
+      "attempts": 1,
+      "reservedUsd": 0.032728,
+      "chargedUsd": 0.010634000000000001,
+      "billing": "settled"
+    }
+  }
+}

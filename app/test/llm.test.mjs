@@ -210,3 +210,10 @@ test('a claim with no stated bound is still compared in its implied direction', 
   assert.equal(llm.claims[0].status, rules.claims[0].status);
   assert.notEqual(llm.claims[0].status, 'supported');
 });
+
+test('a bound the model leaves out is read as null, like its other omitted null fields', () => {
+  const quote = 'Ingest p95 latency measured at 240 ms.';
+  const { claims, rejected } = toClaims({ statements: [qStatement(quote, 'measurement', { number_text: '240', value: 240, unit: 'ms', strict: false })] }, issue('XX-1', quote), labelFor(MODEL));
+  assert.equal(rejected.length, 0);
+  assert.equal(claims[0].quantities[0].bound, null);
+});

@@ -94,7 +94,8 @@ export function toClaims(args, issue, label) {
       text: s?.quote,
       kind: s?.kind,
       polarity: s?.polarity,
-      quantities: qs.map((q) => ({ value: q.value, unit: q.unit, bound: q.bound, strict: q.strict, text: q.number_text })),
+      // The model omits null fields; a missing bound means no limit was stated.
+      quantities: qs.map((q) => ({ value: q.value, unit: q.unit, bound: q.bound ?? null, strict: q.strict, text: q.number_text })),
       certainty: s?.certainty,
       outcome: s?.kind === 'measurement' ? (s?.outcome ?? null) : null,
       refs,
