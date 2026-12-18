@@ -39,7 +39,8 @@ function main() {
   });
   const { runs, incomplete } = parse(out);
   for (const [runId, scenarios] of Object.entries(runs)) {
-    const dir = new URL(`../data/eval/runs/${runId}/`, import.meta.url);
+    // Held-out runs are kept apart from development runs.
+    const dir = new URL(`../data/${runId.startsWith('heldout-') ? 'heldout' : 'eval'}/runs/${runId}/`, import.meta.url);
     mkdirSync(dir, { recursive: true });
     for (const [scenario, run] of Object.entries(scenarios)) {
       writeFileSync(new URL(`${scenario}.json`, dir), `${JSON.stringify(run, null, 2)}\n`);

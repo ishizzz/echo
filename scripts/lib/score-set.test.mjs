@@ -1,0 +1,32 @@
+// Held-out scorer, exercised on development data only.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { scoreSet, wilson } from './score-set.mjs';
+
+const read = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
+const labels = read('data/annotated/release-readiness.labels.json');
+const project = { slug: 'release-readiness', dataset: read(labels.input), labels, prefix: 'EVAL' };
+const saved = read('data/eval/runs/sonnet-202612182231-r1/release-readiness.json');
+
+test('wilson interval brackets the rate', () => {
+  const [lo, hi] = wilson(8, 10);
+  assert.ok(lo < 0.8 && hi > 0.8 && lo > 0.4 && hi < 1);
+  assert.equal(wilson(0, 0), null);
+});
+
+test('a complete run is scored for all three methods with counts', () => {
+  const res = scoreSet([project], { model: saved.model, promptVersion: saved.promptVersion, scenarios: { 'release-readiness': saved.issues } });
+  assert.equal(res.sonnet.coverage.covered, res.sonnet.coverage.issues);
+  assert.equal(res.rules.verdict.total, labels.claims.length);
+  assert.ok(res['sonnet-hybrid'].extraction.tp > 0);
+  assert.ok(res.cost.calls > 0);
+});
+
+test('missing model results are never filled in with rule output', () => {
+  const res = scoreSet([project], { model: saved.model, promptVersion: saved.promptVersion, scenarios: {} });
+  assert.equal(res.sonnet.coverage.covered, 0);
+  assert.equal(res.sonnet.extraction.tp + res.sonnet.extraction.fp, 0);
+  assert.equal(res['sonnet-hybrid'].verdict.correct, 0);
+  assert.ok(res.rules.extraction.tp > 0);
+});

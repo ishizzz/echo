@@ -4,7 +4,7 @@ import { JiraError, listProjectIssues, listProjects } from '../jira/client';
 import { auditIssues } from '../engine/index.js';
 import { chat } from '@forge/llm';
 import { kvs } from '@forge/kvs';
-import { evalStatus, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';
+import { evalStatus, heldoutState, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';
 import { selfTest } from '../eval/selftest.js';
 import { Queue } from '@forge/events';
 import { QUEUE, aiAuditResult, jobStatus, liveGate, planAudit, startAudit } from '../ai/audit.js';
@@ -80,6 +80,7 @@ const evalDeps = (context) => ({ env: process.env, context, store: kvs });
 resolver.define('llmEvalStatus', ({ context }) => evalStatus(evalDeps(context)));
 resolver.define('llmEvalCall', ({ payload, context }) => runEvalCall(payload, { ...evalDeps(context), chat }));
 resolver.define('llmBudgetInit', ({ context }) => initBudget(evalDeps(context)));
+resolver.define('llmHeldoutState', ({ context }) => heldoutState(evalDeps(context)));
 resolver.define('llmKill', ({ context }) => killSwitch(evalDeps(context)));
 // Checks the safeguards against real storage with a sentinel instead of the model.
 resolver.define('llmSelfTest', ({ context }) => selfTest({ ...evalDeps(context), deployMarker: context.appVersion ?? null }));

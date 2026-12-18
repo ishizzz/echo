@@ -1,5 +1,7 @@
 // Paid-call safeguards: gates, the global spend ceiling under concurrency, storage failures,
 // bypass attempts, the kill switch and the log round trip. In-memory store and fake chat only.
+import { HELDOUT } from '../src/eval/heldout.js';
+import { heldoutState } from '../src/eval/runner.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -298,4 +300,90 @@ test('the deployed self-test passes on a correct store and never calls a model',
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.realLedger.ok, false);
   assert.equal((await selfTest({ env: ENV, context: { ...CONTEXT, accountId: 'x' }, store })).ok, false);
+});
+
+// Held-out evaluation: separate flag, Sonnet only, fixed pass id, $0.60 ceiling, resumable.
+const HENV = { ...ENV, ECHO_LLM_EVAL_HELDOUT: 'on' };
+const firstHeldout = Object.keys(HELDOUT)[0];
+const hjob = (i = 0, over = {}) => ({ scenario: firstHeldout, key: HELDOUT[firstHeldout][i].key, model: SONNET, runId: 'ignored', ...over });
+
+test('held-out issues need their own flag and Sonnet', async () => {
+  const store = await ready();
+  const f = fakeChat();
+  assert.match((await runEvalCall(hjob(), deps(store, { chat: f.chat }))).reason, /ECHO_LLM_EVAL_HELDOUT/);
+  assert.match((await runEvalCall(hjob(0, { model: 'claude-haiku-5-5' }), deps(store, { env: HENV, chat: f.chat }))).reason, /Sonnet|sonnet/);
+  assert.equal(f.count(), 0);
+});
+
+test('a held-out issue is paid for once per pass, whatever run id the client sends', async () => {
+  const store = await ready();
+  const f = fakeChat();
+  const first = await runEvalCall(hjob(0, { runId: 'a' }), deps(store, { env: HENV, chat: f.chat }));
+  assert.equal(first.ok, true);
+  const again = await runEvalCall(hjob(0, { runId: 'b' }), deps(store, { env: HENV, chat: f.chat }));
+  assert.match(again.reason, /Already attempted/);
+  assert.equal(f.count(), 1);
+  const state = await heldoutState({ env: HENV, context: CONTEXT, store });
+  assert.equal(state.runId, 'heldout-p1');
+  assert.equal(state.issues[`${firstHeldout}/${HELDOUT[firstHeldout][0].key}`], 'done');
+  assert.equal(state.issues[`${firstHeldout}/${HELDOUT[firstHeldout][1].key}`], 'pending');
+});
+
+test('the $0.60 held-out ceiling stops the run and reports it, with worst-case reservations', async () => {
+  const store = await ready();
+  // Usage at the worst case keeps each reservation fully charged, so the ceiling is reached quickly.
+  const all = Object.entries(HELDOUT).flatMap(([scenario, issues]) => issues.map((i) => ({ scenario, key: i.key, model: SONNET })));
+  let stoppedAt = null;
+  let calls = 0;
+  for (const [n, job] of all.entries()) {
+    const res = await runEvalCall(job, deps(store, { env: HENV, chat: async () => { calls += 1; throw new Error('billing unknown'); } }));
+    if (res.capReached) {
+      stoppedAt = n;
+      assert.match(res.reason, /Held-out evaluation ceiling/);
+      break;
+    }
+  }
+  assert.ok(stoppedAt !== null && stoppedAt < all.length, 'the ceiling stops the run');
+  const state = await heldoutState({ env: HENV, context: CONTEXT, store });
+  assert.ok(state.cap.totalUsd <= 0.6, String(state.cap.totalUsd));
+  assert.equal(calls, stoppedAt);
+  assert.equal(Object.values(state.issues).filter((v) => v !== 'pending').length, stoppedAt, 'only issues that reached the model are settled');
+  assert.ok(Object.values(state.issues).includes('pending'), 'coverage is reported as incomplete');
+});
+
+test('concurrent held-out calls never push the ceiling past $0.60', async () => {
+  const store = await ready();
+  const f = fakeChat({ input_tokens: 50000, output_tokens: 2000, total_tokens: 52000 });
+  const all = Object.entries(HELDOUT).flatMap(([scenario, issues]) => issues.map((i) => ({ scenario, key: i.key, model: SONNET })));
+  await Promise.all(all.slice(0, 30).map((job) => runEvalCall(job, deps(store, { env: HENV, chat: async () => { throw new Error('unknown'); } }))));
+  const state = await heldoutState({ env: HENV, context: CONTEXT, store });
+  assert.ok(state.cap.totalUsd <= 0.6 + 1e-9, String(state.cap.totalUsd));
+  assert.equal(f.count(), 0);
+});
+
+test('development runs are unaffected by the held-out ceiling', async () => {
+  const store = await ready();
+  const res = await runEvalCall(job(5), deps(store, { env: HENV }));
+  assert.equal(res.ok, true);
+  const state = await heldoutState({ env: HENV, context: CONTEXT, store });
+  assert.equal(state.cap.totalUsd, 0);
+});
+
+test('a held-out call refused by the rate limit is resumed later without paying twice', async () => {
+  const store = await ready();
+  const f = fakeChat();
+  let t = 1_000_000;
+  const now = () => t;
+  const jobs = Object.entries(HELDOUT).flatMap(([scenario, issues]) => issues.map((i) => ({ scenario, key: i.key, model: SONNET }))).slice(0, 21);
+  const first = [];
+  for (const j of jobs) first.push(await runEvalCall(j, deps(store, { env: HENV, chat: f.chat, now })));
+  assert.equal(first.filter((r) => r.ok).length, 20);
+  assert.match(first.at(-1).reason, /Rate limit/);
+  t += 120_000;
+  const st = await heldoutState({ env: HENV, context: CONTEXT, store });
+  const pending = Object.entries(st.issues).filter(([id, v]) => v === 'pending' && jobs.some((j) => `${j.scenario}/${j.key}` === id));
+  assert.equal(pending.length, 1);
+  const resumed = await runEvalCall(jobs.at(-1), deps(store, { env: HENV, chat: f.chat, now }));
+  assert.equal(resumed.ok, true);
+  assert.equal(f.count(), 21);
 });

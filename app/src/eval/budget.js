@@ -14,7 +14,10 @@ const KILL = 'llm-kill';
 const MAX_PROBE = 2000;
 const MAX_CLAIM_TRIES = 25;
 
-const entryKey = (n) => `${PREFIX}${String(n).padStart(6, '0')}`;
+// The global ledger. Evaluation caps (HELDOUT_CAP) are separate ledgers with the same mechanics.
+const MAIN = { prefix: PREFIX, head: HEAD, ceiling: CEILING_USD, name: 'Spend ceiling' };
+export const HELDOUT_CAP = { prefix: 'llm-heldout-spend:', head: 'llm-heldout-spend-head', ceiling: 0.6, name: 'Held-out evaluation ceiling', autoInit: true };
+const entryKey = (n, L = MAIN) => `${L.prefix}${String(n).padStart(6, '0')}`;
 const round = (x) => Math.round(x * 1e8) / 1e8;
 
 export class BudgetError extends Error {}
@@ -42,16 +45,21 @@ export function trustedCost(usage, model, bound) {
   return Number.isFinite(usd) && usd <= bound.usd ? usd : null;
 }
 
-async function head(store) {
-  const hint = await store.get(HEAD);
+async function head(store, L = MAIN) {
+  const hint = await store.get(L.head);
   let n = Number.isInteger(hint) && hint >= 0 ? hint : 0;
-  let entry = await store.get(entryKey(n));
+  let entry = await store.get(entryKey(n, L));
+  if (!entry && n === 0 && L.autoInit) {
+    // A cap ledger starts at zero the first time it is used.
+    await store.set(entryKey(0, L), { totalUsd: 0, kind: 'init', calls: 0, at: Date.now() }, { keyPolicy: 'FAIL_IF_EXISTS' }).catch(() => {});
+    entry = await store.get(entryKey(0, L));
+  }
   if (!entry) {
     if (n !== 0) throw new BudgetError('Spend ledger is inconsistent.');
     throw new BudgetError('Spend ledger is not initialized.');
   }
   for (let i = 0; i < MAX_PROBE; i += 1) {
-    const next = await store.get(entryKey(n + 1));
+    const next = await store.get(entryKey(n + 1, L));
     if (!next) return { n, entry };
     n += 1;
     entry = next;
@@ -60,23 +68,23 @@ async function head(store) {
 }
 
 // Appends an entry built from the current head. Retries only when another request took the slot.
-async function append(store, build) {
+async function append(store, build, L = MAIN) {
   for (let i = 0; i < MAX_CLAIM_TRIES; i += 1) {
-    const { n, entry } = await head(store);
+    const { n, entry } = await head(store, L);
     const next = build(entry);
     if (!next) return null;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const value = { ...next, id, at: Date.now() };
     try {
-      await store.set(entryKey(n + 1), value, { keyPolicy: 'FAIL_IF_EXISTS' });
+      await store.set(entryKey(n + 1, L), value, { keyPolicy: 'FAIL_IF_EXISTS' });
     } catch (e) {
       // Taken by someone else: rebuild on the new head. Anything else: the outcome is unknown, refuse.
-      const there = await store.get(entryKey(n + 1));
+      const there = await store.get(entryKey(n + 1, L));
       if (there?.id === id) return { n: n + 1, entry: value };
       if (there) continue;
       throw new BudgetError(`Could not write the spend ledger: ${e.message}`);
     }
-    store.set(HEAD, n + 1).catch(() => {});
+    store.set(L.head, n + 1).catch(() => {});
     return { n: n + 1, entry: value };
   }
   throw new BudgetError('Spend ledger is busy. Try again.');
@@ -131,5 +139,37 @@ export async function ledgerSummary(store) {
     return { ok: true, totalUsd: entry.totalUsd, calls: entry.calls, entries: n + 1, ceilingUsd: CEILING_USD };
   } catch (e) {
     return { ok: false, reason: e.message, ceilingUsd: CEILING_USD };
+  }
+}
+
+// Reserves the worst case on a cap ledger (no call or rate limits; those stay on the global ledger).
+export async function capReserve(store, L, { usd, label }) {
+  let refused = null;
+  const res = await append(
+    store,
+    (h) => {
+      if (h.totalUsd + usd > L.ceiling) {
+        refused = `${L.name}: $${h.totalUsd.toFixed(4)} of $${L.ceiling} used, this call could cost up to $${usd.toFixed(4)}.`;
+        return null;
+      }
+      return { kind: 'reserve', label, deltaUsd: round(usd), totalUsd: round(h.totalUsd + usd), calls: h.calls + 1 };
+    },
+    L
+  );
+  return res ? { usd, n: res.n } : { refused };
+}
+
+export async function capRefund(store, L, reservation, actualUsd, label) {
+  const back = round(reservation.usd - actualUsd);
+  if (back <= 0) return;
+  await append(store, (h) => ({ kind: 'refund', label, of: reservation.n, deltaUsd: -back, totalUsd: round(h.totalUsd - back), calls: h.calls }), L);
+}
+
+export async function capSummary(store, L) {
+  try {
+    const { entry } = await head(store, L);
+    return { ok: true, totalUsd: entry.totalUsd, calls: entry.calls, ceilingUsd: L.ceiling };
+  } catch (e) {
+    return { ok: false, reason: e.message, ceilingUsd: L.ceiling };
   }
 }

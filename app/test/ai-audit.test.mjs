@@ -117,7 +117,10 @@ test('a retried or duplicate event is never billed twice', async () => {
   const deps = { store, env: ENV, context: WORKER, chat: f.chat };
   await Promise.all([processEvent({ jobId, n: 0 }, deps), processEvent({ jobId, n: 0 }, deps), processEvent({ jobId, n: 0 }, deps)]);
   assert.equal(f.count(), 1);
-  assert.equal((await ledgerSummary(store)).calls, 1);
+  // Rejected duplicates reserve and are refunded in full: the net charge is one call.
+  const net = [...store.data.entries()].filter(([k, v]) => k.startsWith('llm-spend:') && v.label?.includes(jobId)).reduce((a, [, v]) => a + v.deltaUsd, 0);
+  assert.ok(net > 0 && net < 0.01, String(net));
+  assert.equal((await jobStatus(jobId, { store })).ai, 1);
 });
 
 test('budget exhaustion falls back to rules, says why, and never reports complete', async () => {
@@ -172,12 +175,13 @@ test('one job never charges more than its per-audit limit, even with events in p
   const issues = Array.from({ length: 30 }, (_, i) => issue(i + 1));
   const queue = fakeQueue();
   const { jobId, plan } = await startAudit({ projectId: '100', issues, store, env: ENV, context: CONTEXT, queue });
-  const deps = { store, env: ENV, context: WORKER, chat: fakeChat().chat };
+  const f = fakeChat();
+  const deps = { store, env: ENV, context: WORKER, chat: f.chat };
   await Promise.all([...queue.events, ...queue.events].map((e) => processEvent(e.body, deps)));
-  const reserved = [...store.data.entries()].filter(([k, v]) => k.startsWith('llm-spend:') && v.kind === 'reserve' && v.label.includes(jobId));
-  const total = reserved.reduce((a, [, v]) => a + v.deltaUsd, 0);
-  assert.equal(reserved.length, plan.calls);
-  assert.ok(total <= PER_AUDIT_USD + 1e-9, String(total));
+  const entries = [...store.data.entries()].filter(([k, v]) => k.startsWith('llm-spend:') && v.label?.includes(jobId));
+  const net = entries.reduce((a, [, v]) => a + v.deltaUsd, 0);
+  assert.equal(f.count(), plan.calls);
+  assert.ok(net <= PER_AUDIT_USD + 1e-9, String(net));
 });
 
 test('the kill switch and a wrong installation stop the worker before any call', async () => {

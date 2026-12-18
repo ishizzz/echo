@@ -6,8 +6,9 @@ import { toClaims, labelFor } from '../llm/extractor.js';
 import { paidCall } from './paid.js';
 import { PROMPT_VERSION } from '../llm/prompt.js';
 import { SCENARIOS } from './scenarios.js';
+import { HELDOUT } from './heldout.js';
 import { LIMITS, MODELS } from './limits.js';
-import { BudgetError, CEILING_USD, initLedger, kill, killed, ledgerSummary } from './budget.js';
+import { BudgetError, CEILING_USD, HELDOUT_CAP, capSummary, initLedger, kill, killed, ledgerSummary } from './budget.js';
 
 const LOG_TAG = 'ECHO_EVAL';
 const CHUNK = 1500;
@@ -29,11 +30,18 @@ export function gate(env, context) {
   return { ok: true };
 }
 
-export function scenarioIssue(scenario, key) {
-  return Object.hasOwn(SCENARIOS, scenario) ? (SCENARIOS[scenario].find((i) => i.key === key) ?? null) : null;
+// Held-out issues are reachable only with ECHO_LLM_EVAL_HELDOUT=on. Every held-out call counts toward one
+// pass (fixed run id) and a separate $0.60 ceiling, so resuming never pays twice for an issue.
+export const isHeldout = (scenario) => Object.hasOwn(HELDOUT, scenario);
+export const heldoutRunId = (env) => `heldout-p${/^\d+$/.test(env.ECHO_LLM_EVAL_HELDOUT_PASS ?? '') ? env.ECHO_LLM_EVAL_HELDOUT_PASS : '1'}`;
+const pool = (env) => ({ ...SCENARIOS, ...(env?.ECHO_LLM_EVAL_HELDOUT === 'on' ? HELDOUT : {}) });
+
+export function scenarioIssue(scenario, key, env = {}) {
+  const all = pool(env);
+  return Object.hasOwn(all, scenario) ? (all[scenario].find((i) => i.key === key) ?? null) : null;
 }
 
-export const listScenarios = () => Object.fromEntries(Object.entries(SCENARIOS).map(([name, issues]) => [name, issues.map((i) => i.key)]));
+export const listScenarios = (env = {}) => Object.fromEntries(Object.entries(pool(env)).map(([name, issues]) => [name, issues.map((i) => i.key)]));
 
 // Logs a record in chunks: "ECHO_EVAL <runId> <scenario> <key> <attempt> <part>/<total> <text>".
 // scripts/fetch-eval-runs.mjs rebuilds the records from `forge logs`.
@@ -62,16 +70,23 @@ async function guardedCall(payload, { env, context, chat, store, log, now }) {
   const g = gate(env, context);
   if (!g.ok) return refuse(g.reason);
 
-  const { scenario, key, model, runId } = payload ?? {};
+  const { scenario, key, model } = payload ?? {};
+  const heldout = isHeldout(scenario);
+  if (heldout && env.ECHO_LLM_EVAL_HELDOUT !== 'on') return refuse('The held-out evaluation is not enabled (ECHO_LLM_EVAL_HELDOUT).');
+  if (heldout && model !== 'claude-sonnet-5-5') return refuse('The held-out evaluation is approved for claude-sonnet-5-5 only.');
+  const runId = heldout ? heldoutRunId(env) : payload?.runId;
   if (!MODELS.includes(model)) return refuse(`Model must be one of ${MODELS.join(', ')}.`);
   if (typeof runId !== 'string' || !/^[\w-]{1,40}$/.test(runId)) return refuse('runId must be 1-40 letters, digits, - or _.');
-  const issue = scenarioIssue(scenario, key);
+  const issue = scenarioIssue(scenario, key, env);
   if (!issue) return refuse('Only bundled synthetic scenario issues can be sent to the model.');
 
   // Forge storage keys allow letters, digits and : . _ - # only.
   const label = `${runId}:${model}:${scenario}:${key}`;
-  const call = await paidCall({ issue, model, label, attemptKey: `llm-eval-attempt:${label}`, store, env, chat, now });
-  if (call.refused) return refuse(call.refused);
+  const call = await paidCall({ issue, model, label, attemptKey: `llm-eval-attempt:${label}`, store, env, chat, now, cap: heldout ? HELDOUT_CAP : null });
+  if (call.refused) {
+    if (heldout) await store.set(`llm-eval-result:${label}`, { status: call.capReached ? 'cap' : 'refused', reason: call.refused, at: now() }).catch(() => {});
+    return { ...refuse(call.refused), capReached: Boolean(call.capReached) };
+  }
   const { result, bound, charged, billing, anomaly } = call;
   result.attempts = 1;
 
@@ -90,6 +105,8 @@ async function guardedCall(payload, { env, context, chat, store, log, now }) {
     billing,
   };
   logRecord(log, runId, scenario, key, record);
+  // Saved for resuming: a settled result is never requested again in this pass.
+  if (heldout) await store.set(`llm-eval-result:${label}`, { status: result.args ? 'done' : 'failed', billing, at: now(), record }).catch(() => {});
   return {
     ok: true,
     record,
@@ -140,7 +157,27 @@ export async function evalStatus({ env, context, store }) {
     killed: off,
     models: MODELS,
     limits: { ...LIMITS, ceilingUsd: CEILING_USD },
-    scenarios: listScenarios(),
+    scenarios: listScenarios(env),
     ledger: await ledgerSummary(store),
+    heldout: env.ECHO_LLM_EVAL_HELDOUT === 'on' ? { runId: heldoutRunId(env), cap: await capSummary(store, HELDOUT_CAP) } : null,
   };
+}
+
+// Which held-out issues this pass has already settled, failed or refused, so a resumed run skips them.
+export async function heldoutState({ env, context, store }) {
+  const g = gate(env, context);
+  if (!g.ok || env.ECHO_LLM_EVAL_HELDOUT !== 'on') return { ok: false, reason: g.reason ?? 'The held-out evaluation is not enabled.' };
+  const runId = heldoutRunId(env);
+  const issues = {};
+  for (const [scenario, list] of Object.entries(HELDOUT)) {
+    for (const { key } of list) {
+      const label = `${runId}:claude-sonnet-5-5:${scenario}:${key}`;
+      const saved = await store.get(`llm-eval-result:${label}`);
+      const attempted = saved ? null : await store.get(`llm-eval-attempt:${label}`);
+      // Refused calls never reached the model (no attempt was claimed), so they stay resumable.
+      const status = saved && ['done', 'failed'].includes(saved.status) ? saved.status : attempted ? 'attempted, outcome not saved' : 'pending';
+      issues[`${scenario}/${key}`] = status;
+    }
+  }
+  return { ok: true, runId, cap: await capSummary(store, HELDOUT_CAP), ledger: await ledgerSummary(store), issues };
 }

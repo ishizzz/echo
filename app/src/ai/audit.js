@@ -139,6 +139,8 @@ export async function processEvent({ jobId, n }, { store, env, context, chat, no
       }
     }
   } catch (e) {
+    // A duplicate delivery of an event already being handled: leave its result to the first one.
+    if (/Already attempted/.test(String(e?.message))) return;
     await record('rules', `job error: ${String(e?.message ?? e)}`.slice(0, 300)).catch(() => {});
   }
   await finishIfDone(jobId, store).catch(() => {});

@@ -34,7 +34,7 @@ const DevEvaluation = ({ status: initial }) => {
         last = Date.now();
         const res = await invoke('llmEvalCall', job);
         if (!res.ok) {
-          setStopped(`${res.reason} Falling back to the rule engine.`);
+          setStopped(job.heldout ? `${res.reason} Held-out run stopped; coverage is incomplete.` : `${res.reason} Falling back to the rule engine.`);
           break;
         }
         const r = res.record;
@@ -68,12 +68,33 @@ const DevEvaluation = ({ status: initial }) => {
     const short = model.value.includes('haiku') ? 'haiku' : 'sonnet';
     const jobs = [];
     for (let n = 1; n <= runs.value; n += 1) {
-      for (const [scenario, keys] of Object.entries(status.scenarios)) {
+      for (const [scenario, keys] of Object.entries(status.scenarios).filter(([name]) => !name.startsWith('heldout-'))) {
         for (const key of keys) jobs.push({ scenario, key, model: model.value, runId: `${short}-${stamp}-r${n}` });
       }
     }
     return run(jobs);
   };
+
+  // Held-out pass: Sonnet only, resumable. Issues already settled, failed or refused in this pass are skipped.
+  const [heldout, setHeldout] = useState(null);
+  const loadHeldout = async () => {
+    const st = await invoke('llmHeldoutState').catch((e) => ({ ok: false, reason: e.message }));
+    setHeldout(st);
+    return st;
+  };
+  const runHeldout = async () => {
+    const st = await loadHeldout();
+    if (!st.ok) return setStopped(st.reason);
+    const jobs = Object.entries(st.issues)
+      .filter(([, state]) => state === 'pending')
+      .map(([id]) => {
+        const [scenario, key] = id.split('/');
+        return { scenario, key, model: 'claude-sonnet-5-5', heldout: true, runId: st.runId };
+      });
+    await run(jobs);
+    await loadHeldout();
+  };
+  const counts = heldout?.issues ? Object.values(heldout.issues).reduce((a, v) => ({ ...a, [v]: (a[v] ?? 0) + 1 }), {}) : null;
 
   return (
     <Stack space="space.200">
@@ -139,6 +160,24 @@ const DevEvaluation = ({ status: initial }) => {
           Switch off paid calls
         </Button>
       </Inline>
+      {status.heldout && (
+        <SectionMessage appearance="warning" title={`Held-out evaluation (${status.heldout.runId})`}>
+          <Text>
+            Sonnet only. Separate ceiling: {usd(status.heldout.cap?.totalUsd)} of {usd(status.heldout.cap?.ceilingUsd)} reserved
+            and spent. Resuming skips issues already done. If the ceiling is reached, the run stops and is reported as
+            incomplete.
+          </Text>
+          <Inline space="space.200" alignBlock="center">
+            <Button onClick={loadHeldout} isDisabled={busy}>
+              Check held-out progress
+            </Button>
+            <LoadingButton appearance="primary" isLoading={busy} isDisabled={blocked} onClick={runHeldout}>
+              Run or resume held-out pass
+            </LoadingButton>
+          </Inline>
+          {counts && <Text>{Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}</Text>}
+        </SectionMessage>
+      )}
       {stopped && (
         <SectionMessage appearance="error" title="Stopped">
           <Text>{stopped}</Text>
