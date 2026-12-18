@@ -1,0 +1,889 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "EVAL-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2184,
+        "output_tokens": 576,
+        "total_tokens": 2760
+      },
+      "ms": 3787,
+      "attempts": 1,
+      "reservedUsd": 0.032366000000000006,
+      "chargedUsd": 0.010128000000000002,
+      "billing": "settled"
+    },
+    "EVAL-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Based on a quick spike, we expect the new ingest service to process about 8,000 records per second.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "expect"
+            },
+            "about": {
+              "subject": "new ingest service",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "We have not run a full-volume test yet.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "not"
+            },
+            "about": {
+              "subject": "new ingest service",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2209,
+        "output_tokens": 323,
+        "total_tokens": 2532
+      },
+      "ms": 1932,
+      "attempts": 1,
+      "reservedUsd": 0.03256,
+      "chargedUsd": 0.007648,
+      "billing": "settled"
+    },
+    "EVAL-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The ingest service processes 8,000 records per second, per the sizing in EVAL-2.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "ingest service",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2195,
+        "output_tokens": 208,
+        "total_tokens": 2403
+      },
+      "ms": 1443,
+      "attempts": 1,
+      "reservedUsd": 0.032432,
+      "chargedUsd": 0.00647,
+      "billing": "settled"
+    },
+    "EVAL-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Pipeline v3 is proven to handle 8k records per second (see EVAL-3).",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "proven"
+            },
+            "about": {
+              "subject": "Pipeline v3",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Rollback takes under 15 minutes.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Rollback",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2206,
+        "output_tokens": 287,
+        "total_tokens": 2493
+      },
+      "ms": 1779,
+      "attempts": 1,
+      "reservedUsd": 0.032448000000000005,
+      "chargedUsd": 0.007282,
+      "billing": "settled"
+    },
+    "EVAL-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Sustained ingest throughput measured at 6,500 records per second over 4 hours.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "6,500",
+                "value": 6500,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Ingest p95 latency measured at 240 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "240",
+                "value": 240,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "One flaky connector test failed once and passed on retry.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "recovered",
+            "about": {
+              "subject": "connector test"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "The full 8,000 records per second load was not tested.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "not tested"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2248,
+        "output_tokens": 613,
+        "total_tokens": 2861
+      },
+      "ms": 3140,
+      "attempts": 1,
+      "reservedUsd": 0.032728,
+      "chargedUsd": 0.010626,
+      "billing": "settled"
+    },
+    "EVAL-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Ingest p95 latency is under 250 ms.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "250",
+                "value": 250,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Ingest",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2181,
+        "output_tokens": 194,
+        "total_tokens": 2375
+      },
+      "ms": 1352,
+      "attempts": 1,
+      "reservedUsd": 0.032322000000000004,
+      "chargedUsd": 0.006302,
+      "billing": "settled"
+    },
+    "EVAL-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Dashboard queries return in at most 2,000 ms.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,000",
+                "value": 2000,
+                "unit": "ms",
+                "bound": "max",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "dashboard queries",
+              "metric": "latency"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2177,
+        "output_tokens": 200,
+        "total_tokens": 2377
+      },
+      "ms": 1368,
+      "attempts": 1,
+      "reservedUsd": 0.032348,
+      "chargedUsd": 0.006354,
+      "billing": "settled"
+    },
+    "EVAL-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Dashboard p95 measured at 2,000 ms during the soak run.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,000",
+                "value": 2000,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "Dashboard",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Export job failed twice on Tuesday due to a disk quota.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "failed"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "Export job",
+              "metric": "error rate"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2207,
+        "output_tokens": 327,
+        "total_tokens": 2534
+      },
+      "ms": 1989,
+      "attempts": 1,
+      "reservedUsd": 0.032494,
+      "chargedUsd": 0.007684,
+      "billing": "settled"
+    },
+    "EVAL-9": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Schema validation rejects 100% of malformed records.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "100%",
+                "value": 100,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Schema validation",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2181,
+        "output_tokens": 194,
+        "total_tokens": 2375
+      },
+      "ms": 1269,
+      "attempts": 1,
+      "reservedUsd": 0.032354,
+      "chargedUsd": 0.006302,
+      "billing": "settled"
+    },
+    "EVAL-10": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Schema validation does not reject malformed records with nested nulls, see EVAL-9.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Schema validation"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2187,
+        "output_tokens": 377,
+        "total_tokens": 2564
+      },
+      "ms": 2127,
+      "attempts": 1,
+      "reservedUsd": 0.032414,
+      "chargedUsd": 0.008144,
+      "billing": "settled"
+    },
+    "EVAL-11": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Pipeline v3 must sustain 20,000 records per second by Q3.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "must"
+            },
+            "about": {
+              "subject": "Pipeline v3",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Data freshness should stay under 5 minutes by launch.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "should"
+            },
+            "about": {
+              "subject": "Data freshness",
+              "metric": "latency"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2202,
+        "output_tokens": 495,
+        "total_tokens": 2697
+      },
+      "ms": 2701,
+      "attempts": 1,
+      "reservedUsd": 0.032458,
+      "chargedUsd": 0.009354,
+      "billing": "settled"
+    },
+    "EVAL-12": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Dedup job completes without errors on the full backfill.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Dedup job",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2178,
+        "output_tokens": 370,
+        "total_tokens": 2548
+      },
+      "ms": 2120,
+      "attempts": 1,
+      "reservedUsd": 0.032366000000000006,
+      "chargedUsd": 0.008056,
+      "billing": "settled"
+    },
+    "EVAL-13": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Backfill produced 312 duplicate records in the events table after EVAL-12.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "312",
+                "value": 312,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "backfill",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2192,
+        "output_tokens": 407,
+        "total_tokens": 2599
+      },
+      "ms": 2235,
+      "attempts": 1,
+      "reservedUsd": 0.032424,
+      "chargedUsd": 0.008454,
+      "billing": "settled"
+    },
+    "EVAL-14": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The ingestion tier can absorb eight thousand rows a second.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "eight thousand",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "can"
+            },
+            "about": {
+              "subject": "ingestion tier",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2184,
+        "output_tokens": 725,
+        "total_tokens": 2909
+      },
+      "ms": 5214,
+      "attempts": 1,
+      "reservedUsd": 0.03237,
+      "chargedUsd": 0.011618,
+      "billing": "settled"
+    }
+  }
+}

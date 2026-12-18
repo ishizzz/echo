@@ -5,7 +5,7 @@
 // check every quote and number against the issue, and drop anything invalid. Verdicts are never
 // produced here: the deterministic engine decides them from the claims.
 import { extractClaims, validateClaim } from '../engine/claim.js';
-import { hasClaimVerb, isFailure, isNegated, isObservation, isPass, isTarget, isUntested, quantities, references } from '../engine/text.js';
+import { hasClaimVerb, isDisclaimerQuote, isFailure, isNegated, isObservation, isPass, isTarget, isUntested, quantities, references } from '../engine/text.js';
 import { CLAIM_TOOL, TOOL_NAME } from './tool.js';
 import { buildMessages, PROMPT_VERSION } from './prompt.js';
 
@@ -69,6 +69,7 @@ export function toClaims(args, issue, label) {
   const claims = [];
   const rejected = [];
   const warnings = [];
+  const skipped = [];
   const refs = references(`${issue.summary ?? ''} ${issue.description ?? ''}`).filter((k) => k !== issue.key);
   const list = Array.isArray(args?.statements) ? args.statements : [];
   if (!Array.isArray(args?.statements)) rejected.push({ reason: 'no statements array', statement: args });
@@ -105,13 +106,15 @@ export function toClaims(args, issue, label) {
     if (claim.about && claim.about.subject == null) delete claim.about;
     reasons.push(...validateClaim(claim, issue));
     if (reasons.length) rejected.push({ reason: reasons.join('; '), statement: s });
+    // Disclaimer lines are skipped, as the rule extractor skips them. Counted, not rejected.
+    else if (isDisclaimerQuote(issue[claim.field], claim.text)) skipped.push({ id: claim.id, quote: claim.text });
     else {
       claims.push(claim);
       for (const w of crossCheck(claim)) warnings.push({ id: claim.id, warning: w });
       for (const d of dropped) warnings.push({ id: claim.id, warning: `dropped unparseable number "${d}"` });
     }
   });
-  return { claims, rejected, warnings };
+  return { claims, rejected, warnings, skipped };
 }
 
 export const buildRequest = (issue, model, maxTokens) => ({
@@ -171,14 +174,15 @@ export async function recordRun(issues, { chat, model, maxTokens }) {
 // the rule-based extractor, and say so in each claim's `extractor` field.
 export function replayExtractor(run, { fallback = extractClaims } = {}) {
   const label = labelFor(run.model);
-  const report = { rejected: [], warnings: [], fallbacks: [] };
+  const report = { rejected: [], warnings: [], fallbacks: [], skipped: [] };
   const extractor = (issue) => {
     const entry = run.issues[issue.key];
     if (!entry?.args) {
       report.fallbacks.push({ key: issue.key, error: entry?.error ?? 'not in run' });
       return fallback(issue);
     }
-    const { claims, rejected, warnings } = toClaims(entry.args, issue, label);
+    const { claims, rejected, warnings, skipped } = toClaims(entry.args, issue, label);
+    report.skipped.push(...skipped.map((x) => ({ key: issue.key, ...x })));
     report.rejected.push(...rejected.map((r) => ({ key: issue.key, ...r })));
     report.warnings.push(...warnings);
     return claims;

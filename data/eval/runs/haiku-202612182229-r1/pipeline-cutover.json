@@ -1,0 +1,1118 @@
+{
+  "model": "claude-haiku-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "EVAL-1": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Track work to move nightly ingestion to pipeline v3.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "nightly ingestion pipeline"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2310,
+        "output_tokens": 382,
+        "total_tokens": 2692
+      },
+      "ms": 1661,
+      "attempts": 1,
+      "reservedUsd": 0.008091000000000001,
+      "chargedUsd": 0.00211,
+      "billing": "settled"
+    },
+    "EVAL-2": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "summary",
+            "quote": "Throughput sizing for pipeline v3",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "low"
+            },
+            "about": {
+              "subject": "pipeline v3",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Based on a quick spike, we expect the new ingest service to process about 8,000 records per second.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "expect"
+            },
+            "about": {
+              "subject": "ingest service",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "We have not run a full-volume test yet.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "ingest service",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2339,
+        "output_tokens": 530,
+        "total_tokens": 2869
+      },
+      "ms": 2014,
+      "attempts": 1,
+      "reservedUsd": 0.008139500000000001,
+      "chargedUsd": 0.0024945,
+      "billing": "settled"
+    },
+    "EVAL-3": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The ingest service processes 8,000 records per second, per the sizing in EVAL-2.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "ingest service",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2321,
+        "output_tokens": 192,
+        "total_tokens": 2513
+      },
+      "ms": 1101,
+      "attempts": 1,
+      "reservedUsd": 0.0081075,
+      "chargedUsd": 0.0016405,
+      "billing": "settled"
+    },
+    "EVAL-4": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Pipeline v3 is proven to handle 8k records per second (see EVAL-3).",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8k",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "proven"
+            },
+            "about": {
+              "subject": "pipeline v3",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Rollback takes under 15 minutes.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "15",
+                "value": 15,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "medium"
+            },
+            "about": {
+              "subject": "rollback",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2340,
+        "output_tokens": 335,
+        "total_tokens": 2675
+      },
+      "ms": 1532,
+      "attempts": 1,
+      "reservedUsd": 0.0081115,
+      "chargedUsd": 0.0020075,
+      "billing": "settled"
+    },
+    "EVAL-5": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Sustained ingest throughput measured at 6,500 records per second over 4 hours.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "6,500",
+                "value": 6500,
+                "unit": "rps",
+                "strict": false
+              },
+              {
+                "number_text": "4",
+                "value": 4,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "ingest service",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Ingest p95 latency measured at 240 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "240",
+                "value": 240,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "ingest service",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "One flaky connector test failed once and passed on retry.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "One",
+                "value": 1,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "recovered",
+            "about": {
+              "subject": "connector test"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "The full 8,000 records per second load was not tested.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [
+              {
+                "number_text": "8,000",
+                "value": 8000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "not tested"
+            },
+            "about": {
+              "subject": "ingest service",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Synthetic"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not real"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2370,
+        "output_tokens": 885,
+        "total_tokens": 3255
+      },
+      "ms": 3027,
+      "attempts": 1,
+      "reservedUsd": 0.0081815,
+      "chargedUsd": 0.0033975000000000003,
+      "billing": "settled"
+    },
+    "EVAL-6": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Ingest p95 latency is under 250 ms.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "250",
+                "value": 250,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "ingest service",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2307,
+        "output_tokens": 412,
+        "total_tokens": 2719
+      },
+      "ms": 1829,
+      "attempts": 1,
+      "reservedUsd": 0.00808,
+      "chargedUsd": 0.0021834999999999997,
+      "billing": "settled"
+    },
+    "EVAL-7": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Dashboard queries return in at most 2,000 ms.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,000",
+                "value": 2000,
+                "unit": "ms",
+                "bound": "max",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "at most"
+            },
+            "about": {
+              "subject": "dashboard queries",
+              "metric": "latency"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "limitation",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Synthetic sample data"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not real test evidence"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2307,
+        "output_tokens": 409,
+        "total_tokens": 2716
+      },
+      "ms": 1742,
+      "attempts": 1,
+      "reservedUsd": 0.0080865,
+      "chargedUsd": 0.002176,
+      "billing": "settled"
+    },
+    "EVAL-8": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Dashboard p95 measured at 2,000 ms during the soak run.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,000",
+                "value": 2000,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "dashboard",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Export job failed twice on Tuesday due to a disk quota.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "failed"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "export job",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo evaluation data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2329,
+        "output_tokens": 525,
+        "total_tokens": 2854
+      },
+      "ms": 2916,
+      "attempts": 1,
+      "reservedUsd": 0.008123,
+      "chargedUsd": 0.002477,
+      "billing": "settled"
+    },
+    "EVAL-9": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Schema validation rejects 100% of malformed records.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "100%",
+                "value": 100,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "schema validation",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2303,
+        "output_tokens": 387,
+        "total_tokens": 2690
+      },
+      "ms": 1705,
+      "attempts": 1,
+      "reservedUsd": 0.008088000000000001,
+      "chargedUsd": 0.002119,
+      "billing": "settled"
+    },
+    "EVAL-10": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Schema validation does not reject malformed records with nested nulls, see EVAL-9.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "schema validation"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2301,
+        "output_tokens": 383,
+        "total_tokens": 2684
+      },
+      "ms": 1559,
+      "attempts": 1,
+      "reservedUsd": 0.008102999999999999,
+      "chargedUsd": 0.0021080000000000005,
+      "billing": "settled"
+    },
+    "EVAL-11": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Pipeline v3 must sustain 20,000 records per second by Q3.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "20,000",
+                "value": 20000,
+                "unit": "records",
+                "strict": false
+              },
+              {
+                "number_text": "20,000",
+                "value": 20000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "must"
+            },
+            "about": {
+              "subject": "Pipeline v3",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Data freshness should stay under 5 minutes by launch.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "5",
+                "value": 5,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "should"
+            },
+            "about": {
+              "subject": "data freshness",
+              "metric": "latency"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not real test evidence"
+            },
+            "about": {
+              "subject": "Echo evaluation data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2340,
+        "output_tokens": 536,
+        "total_tokens": 2876
+      },
+      "ms": 2042,
+      "attempts": 1,
+      "reservedUsd": 0.008114,
+      "chargedUsd": 0.00251,
+      "billing": "settled"
+    },
+    "EVAL-12": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Dedup job completes without errors on the full backfill.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "dedup job",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "limitation",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo evaluation data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2300,
+        "output_tokens": 359,
+        "total_tokens": 2659
+      },
+      "ms": 1592,
+      "attempts": 1,
+      "reservedUsd": 0.008091000000000001,
+      "chargedUsd": 0.0020475,
+      "billing": "settled"
+    },
+    "EVAL-13": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "summary",
+            "quote": "Duplicate events after backfill",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "backfill process"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Backfill produced 312 duplicate records in the events table after EVAL-12.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "312",
+                "value": 312,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "events table",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2314,
+        "output_tokens": 432,
+        "total_tokens": 2746
+      },
+      "ms": 1864,
+      "attempts": 1,
+      "reservedUsd": 0.008105500000000002,
+      "chargedUsd": 0.0022370000000000003,
+      "billing": "settled"
+    },
+    "EVAL-14": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The ingestion tier can absorb eight thousand rows a second.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "eight thousand",
+                "value": 8000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "can"
+            },
+            "about": {
+              "subject": "ingestion tier",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo evaluation data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2310,
+        "output_tokens": 406,
+        "total_tokens": 2716
+      },
+      "ms": 1739,
+      "attempts": 1,
+      "reservedUsd": 0.008092,
+      "chargedUsd": 0.00217,
+      "billing": "settled"
+    }
+  }
+}

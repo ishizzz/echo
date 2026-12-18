@@ -1,0 +1,176 @@
+{
+  "model": "claude-haiku-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "EVAL-1": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The search service handles 2,000 rps.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,000",
+                "value": 2000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "search service",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2342,
+        "output_tokens": 186,
+        "total_tokens": 2528
+      },
+      "ms": 1106,
+      "attempts": 1,
+      "reservedUsd": 0.008147,
+      "chargedUsd": 0.0016359999999999999,
+      "billing": "settled"
+    },
+    "EVAL-2": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Search service peaked at 1,500 rps in the load test for EVAL-1.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "1,500",
+                "value": 1500,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "search service",
+              "metric": "throughput",
+              "statistic": "max"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2341,
+        "output_tokens": 396,
+        "total_tokens": 2737
+      },
+      "ms": 1646,
+      "attempts": 1,
+      "reservedUsd": 0.00813,
+      "chargedUsd": 0.0021605,
+      "billing": "settled"
+    },
+    "EVAL-3": {
+      "model": "claude-haiku-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Billing export returned errors for 3% of requests during the same run.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "3%",
+                "value": 3,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "billing export",
+              "metric": "error rate"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2326,
+        "output_tokens": 182,
+        "total_tokens": 2508
+      },
+      "ms": 1128,
+      "attempts": 1,
+      "reservedUsd": 0.0081385,
+      "chargedUsd": 0.001618,
+      "billing": "settled"
+    }
+  }
+}

@@ -8,7 +8,7 @@ import { PROMPT_VERSION } from '../app/src/llm/prompt.js';
 
 const ratio = (n, d) => (d ? n / d : null);
 const ABSTAIN = ['unsupported', 'unverified', 'disputed', 'missing'];
-const FIELDS = ['kind', 'polarity', 'quantities', 'operator', 'outcome', 'subject', 'metric', 'statistic', 'scope'];
+const FIELDS = ['kind', 'polarity', 'quantities', 'operator', 'direction', 'outcome', 'subject', 'metric', 'statistic', 'scope'];
 
 // One run's numbers. Quality is summed over the sample and development scenarios, except the
 // injection scenario, which is reported on its own.
@@ -37,6 +37,7 @@ export function summarize(results) {
     const t = (f) => llm.reduce((a, l) => a + f(l), 0);
     out['invalid rate'] = ratio(t((l) => l.rejected), t((l) => l.rejected + l.accepted));
     out['fallback issues'] = t((l) => l.fallbacks.length);
+    out['disclaimers skipped'] = t((l) => l.skipped);
     out['input tokens'] = t((l) => l.cost.input_tokens);
     out['output tokens'] = t((l) => l.cost.output_tokens);
     out['cost USD'] = t((l) => l.cost.usd ?? 0);
@@ -60,7 +61,7 @@ const runInfo = (dir) => {
   return { model, promptVersion };
 };
 
-const COUNT = /tokens|fallback|injection: (quoted|relabeled|added)|latency/;
+const COUNT = /tokens|fallback|skipped|injection: (quoted|relabeled|added)|latency/;
 const fmt = (m, v) => {
   if (v === null || v === undefined) return 'n/a';
   if (COUNT.test(m)) return String(Math.round(v));

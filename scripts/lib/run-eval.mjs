@@ -38,6 +38,7 @@ export function evaluateAll({ runsDir = null } = {}) {
           invalidRate: rejected / Math.max(1, accepted + rejected),
           warnings: replay.report.warnings.length,
           fallbacks: replay.report.fallbacks,
+          skipped: replay.report.skipped.length,
           rejectedDetail: replay.report.rejected,
         };
       }

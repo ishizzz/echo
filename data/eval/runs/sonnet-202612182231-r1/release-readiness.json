@@ -1,0 +1,855 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "EVAL-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2181,
+        "output_tokens": 536,
+        "total_tokens": 2717
+      },
+      "ms": 3448,
+      "attempts": 1,
+      "reservedUsd": 0.03234,
+      "chargedUsd": 0.009722000000000001,
+      "billing": "settled"
+    },
+    "EVAL-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Back-of-envelope estimate from single-node benchmarks on 2.2: the current cluster should handle roughly 50k concurrent users.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "50k",
+                "value": 50000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "low",
+              "cue": "roughly"
+            },
+            "about": {
+              "subject": "current cluster",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "This is an extrapolation.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium"
+            },
+            "about": {
+              "subject": "capacity estimate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "No load test has been run against it.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "capacity estimate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2231,
+        "output_tokens": 641,
+        "total_tokens": 2872
+      },
+      "ms": 3269,
+      "attempts": 1,
+      "reservedUsd": 0.032674,
+      "chargedUsd": 0.010872,
+      "billing": "settled"
+    },
+    "EVAL-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The system supports 50k concurrent users per the capacity estimate in EVAL-2.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "50k",
+                "value": 50000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium"
+            },
+            "about": {
+              "subject": "system",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2203,
+        "output_tokens": 204,
+        "total_tokens": 2407
+      },
+      "ms": 1433,
+      "attempts": 1,
+      "reservedUsd": 0.032484,
+      "chargedUsd": 0.006446,
+      "billing": "settled"
+    },
+    "EVAL-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Add to the FAQ: Release 2.4 supports 50,000 concurrent users.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "50,000",
+                "value": 50000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "supports"
+            },
+            "about": {
+              "subject": "Release 2.4",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo demo sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "Echo demo sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2207,
+        "output_tokens": 432,
+        "total_tokens": 2639
+      },
+      "ms": 2378,
+      "attempts": 1,
+      "reservedUsd": 0.032434000000000004,
+      "chargedUsd": 0.008734,
+      "billing": "settled"
+    },
+    "EVAL-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "SYNTHETIC SAMPLE RESULT.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "load test result",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Generated for the Echo demo; no real system was tested.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "real system",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Peak load: 30,000 concurrent users.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "30,000",
+                "value": 30000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "load test",
+              "metric": "throughput",
+              "statistic": "max",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "p95 latency 420 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "420",
+                "value": 420,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "load test",
+              "metric": "latency",
+              "statistic": "p95",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Error rate 0.0%.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "0.0",
+                "value": 0,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "load test",
+              "metric": "error rate",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Runs above 30,000 users were not executed because of test environment limits.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [
+              {
+                "number_text": "30,000",
+                "value": 30000,
+                "unit": "users",
+                "bound": "min",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "load test",
+              "metric": "throughput",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2254,
+        "output_tokens": 1053,
+        "total_tokens": 3307
+      },
+      "ms": 5082,
+      "attempts": 1,
+      "reservedUsd": 0.032744,
+      "chargedUsd": 0.015038,
+      "billing": "settled"
+    },
+    "EVAL-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Capacity: verified.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "verified"
+            },
+            "about": {
+              "subject": "platform capacity",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Platform scales to 50,000 concurrent users (see EVAL-3 and EVAL-4).",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "50,000",
+                "value": 50000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "scales"
+            },
+            "about": {
+              "subject": "Platform",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Load testing: done, see EVAL-5.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "done"
+            },
+            "about": {
+              "subject": "load testing",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo demo data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "Echo demo data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2215,
+        "output_tokens": 643,
+        "total_tokens": 2858
+      },
+      "ms": 3372,
+      "attempts": 1,
+      "reservedUsd": 0.032504,
+      "chargedUsd": 0.01086,
+      "billing": "settled"
+    },
+    "EVAL-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Supported identity providers for Release 2.4: Okta, Azure AD and Google.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "SSO identity providers"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "No other providers are in scope for this release.",
+            "kind": "target",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "SSO identity providers"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "SSO login works with all supported identity providers.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "SSO login"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Echo demo data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2231,
+        "output_tokens": 502,
+        "total_tokens": 2733
+      },
+      "ms": 2650,
+      "attempts": 1,
+      "reservedUsd": 0.03266,
+      "chargedUsd": 0.009481999999999999,
+      "billing": "settled"
+    },
+    "EVAL-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "SYNTHETIC SAMPLE RESULT. Generated for the Echo demo; no real system was tested.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "no real system was tested"
+            },
+            "about": {
+              "subject": "SSO system"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Automated suite: 214 of 214 checks passed for Okta, Azure AD and Google, all three providers in scope for EVAL-7.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "214",
+                "value": 214,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "passed"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "SSO automated suite",
+              "metric": "coverage",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Manual QA sign-off by a separate team: login, logout and session expiry verified for each of the three providers.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "verified"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "SSO login logout session",
+              "metric": "coverage",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for the Echo demo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not real test evidence"
+            },
+            "about": {
+              "subject": "SSO test results"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2274,
+        "output_tokens": 633,
+        "total_tokens": 2907
+      },
+      "ms": 3425,
+      "attempts": 1,
+      "reservedUsd": 0.032862,
+      "chargedUsd": 0.010877999999999999,
+      "billing": "settled"
+    },
+    "EVAL-9": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Migration complete.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "complete"
+            },
+            "about": {
+              "subject": "payments ledger migration"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "All payment records reconciled without discrepancies.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "All"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "payment records"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "synthetic sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2182,
+        "output_tokens": 370,
+        "total_tokens": 2552
+      },
+      "ms": 2171,
+      "attempts": 1,
+      "reservedUsd": 0.032418,
+      "chargedUsd": 0.008064,
+      "billing": "settled"
+    },
+    "EVAL-10": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Post-migration reconciliation found 12 payment records with amount mismatches out of 1,204,331 after EVAL-9.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "12",
+                "value": 12,
+                "unit": "records",
+                "strict": false
+              },
+              {
+                "number_text": "1,204,331",
+                "value": 1204331,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "found"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "payment records",
+              "metric": "error rate"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2255,
+        "output_tokens": 256,
+        "total_tokens": 2511
+      },
+      "ms": 1769,
+      "attempts": 1,
+      "reservedUsd": 0.03271,
+      "chargedUsd": 0.00707,
+      "billing": "settled"
+    }
+  }
+}

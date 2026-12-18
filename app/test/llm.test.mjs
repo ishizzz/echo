@@ -217,3 +217,37 @@ test('a bound the model leaves out is read as null, like its other omitted null 
   assert.equal(rejected.length, 0);
   assert.equal(claims[0].quantities[0].bound, null);
 });
+
+test('dataset disclaimers are skipped on both paths; genuine limitations and negative evidence are kept', async () => {
+  const { isDisclaimerQuote } = await import('../src/engine/text.js');
+  const description = [
+    'The full 8,000 rps load was not tested.',
+    'Synthetic monitoring shows 0 errors in staging.',
+    'Results are not real-time; the dashboard lags by 5 minutes.',
+    'Synthetic sample data for evaluating Echo. Not real test evidence.',
+  ].join('\n');
+  const issueX = issue('XX-1', 'Load test notes', description);
+  assert.equal(isDisclaimerQuote(description, 'Not real test evidence.'), true);
+  assert.equal(isDisclaimerQuote(description, 'Synthetic sample data for evaluating Echo.'), true);
+  assert.equal(isDisclaimerQuote(description, 'The full 8,000 rps load was not tested.'), false);
+  assert.equal(isDisclaimerQuote(description, 'Synthetic monitoring shows 0 errors in staging.'), false);
+  assert.equal(isDisclaimerQuote(description, 'Results are not real-time; the dashboard lags by 5 minutes.'), false);
+
+  const st = (quote, kind, polarity = 'affirmed') => ({ field: 'description', quote, kind, polarity, quantities: [], certainty: { level: 'high', cue: null }, outcome: null, about: { subject: 'load test', metric: null, statistic: null, scope: null } });
+  const args = {
+    statements: [
+      st('The full 8,000 rps load was not tested.', 'limitation', 'negated'),
+      st('Synthetic monitoring shows 0 errors in staging.', 'measurement'),
+      st('Not real test evidence.', 'limitation', 'negated'),
+      st('Synthetic sample data for evaluating Echo.', 'assertion'),
+    ],
+  };
+  const r = toClaims(args, issueX, labelFor(MODEL));
+  assert.deepEqual(r.claims.map((c) => c.text), ['The full 8,000 rps load was not tested.', 'Synthetic monitoring shows 0 errors in staging.']);
+  assert.equal(r.skipped.length, 2);
+  assert.equal(r.rejected.length, 0);
+  // The rule path keeps the same two lines and drops the same disclaimer.
+  const rules = extractClaims(issueX).map((c) => c.text);
+  assert.ok(rules.some((t) => t.includes('8,000 rps load was not tested')));
+  assert.ok(!rules.some((t) => /Not real test evidence|Synthetic sample/.test(t)));
+});

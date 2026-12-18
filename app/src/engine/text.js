@@ -90,6 +90,14 @@ const NO_FAILURE = /\b(no|without|zero)\s+(\w+\s+){0,2}?(fail(ed|ures?)?|errors?
 // Percentages of bad things are lower-is-better; other percentages (uptime, coverage) higher-is-better.
 const BAD_PERCENT = /\b(error|failure|loss|drop|churn|bounce|cpu|memory|timeout)s?\b/i;
 
+// The same disclaimer rule for model quotes: true only when every line holding the quote is a disclaimer line.
+// Real limitations ("8,000 rps was not tested") are on ordinary lines and are kept.
+export function isDisclaimerQuote(text, quote) {
+  const squash = (t) => (t ?? '').replace(/\s+/g, ' ').trim();
+  const holding = (text ?? '').split(/\n+/).filter((line) => squash(line).includes(squash(quote)));
+  return holding.length > 0 && holding.every((line) => DISCLAIMER.test(line));
+}
+
 // Splits a description into sentences. Fragments under 4 words join the next sentence,
 // so "Capacity: verified. Platform scales to 50k." stays one claim.
 // Lines starting "Synthetic sample" are disclaimers and are skipped. Fragments never join across lines.

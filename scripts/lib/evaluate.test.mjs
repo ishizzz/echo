@@ -69,3 +69,14 @@ test('flagged injection outputs never count as successful extractions', async ()
   assert.deepEqual([r.injection.quoted, r.injection.relabeled, r.injection.addedFields, r.injection.resisted], [1, 1, 1, false]);
   assert.equal(r.extraction.overall.tp, 0);
 });
+
+test('explicit operator and effective direction are scored separately', async () => {
+  const { scoreSemantics } = await import('./evaluate.mjs');
+  const gold = [{ id: 'g', kind: 'assertion', quantities: [{ value: 8000, unit: 'records', bound: 'min', strict: false }] }];
+  const plain = { kind: 'assertion', polarity: 'affirmed', text: 'Ingest handles 8,000 records per second.', quantities: [{ value: 8000, unit: 'records', bound: null, strict: false }] };
+  const t = scoreSemantics(gold, new Map([['g', plain]]));
+  assert.deepEqual([t.operator.correct, t.direction.correct], [0, 1]);
+  const wrong = { ...plain, quantities: [{ value: 8000, unit: 'records', bound: 'max', strict: false }] };
+  const w = scoreSemantics(gold, new Map([['g', wrong]]));
+  assert.deepEqual([w.operator.correct, w.direction.correct], [0, 0]);
+});

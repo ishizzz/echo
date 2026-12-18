@@ -36,6 +36,15 @@ issue ──► buildMessages (prompt.js) ──► chat() ──► tool argume
 - **extract-v1:** every quantity had to carry a `min` or `max` bound, so exact readings like "measured at 240 ms" came back as "at most 240 ms". The one v1 smoke test is kept in `data/eval/runs/smoke-202612182219/`, but `compare-runs` leaves it out of v2 results.
 - **extract-v2:** `bound` is `null` unless the sentence states a limit ("under", "at least", "more than", "up to"). An unbounded quantity can't be strict. A claim with no stated bound ("handles 2,000 rps") is still compared in its implied direction: at least for capacity, at most for latency. The rule extractor is unchanged, and so is its baseline.
 
+## Evaluation notes (post-hoc development analysis)
+
+Results so far come from the development and sample scenarios. These were inspected during development, so they're not held-out performance. The held-out set hasn't been created.
+
+- `data/eval/results/v2-r1-original.md`: the first Sonnet and Haiku runs, as originally scored.
+- `data/eval/results/v2-r1-adjusted.md`: the same records re-scored after two changes made once we'd seen those results.
+  1. Model statements now go through the disclaimer-line rule the rule extractor already uses: a quote is skipped only if it lies entirely on a line starting "Synthetic sample". Limitations and negative evidence on ordinary lines are kept.
+  2. `direction` (the comparison the engine actually makes) is reported next to `operator` (the bound exactly as extracted). `operator` keeps its original definition.
+
 ## Paid-call safeguards (development only)
 
 Forge has no hard dollar cap. It only has usage emails at 50/75/90/100%, and an hourly Forge LLM quota of $1 per hour per app for apps that aren't paid. That quota limits the rate, not the total. So Echo enforces its own ceiling, and **the $5 maximum is not guaranteed by the platform**.

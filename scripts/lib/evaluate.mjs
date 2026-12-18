@@ -1,5 +1,5 @@
 // Scores an audit against hand-written gold labels. Pure functions, no I/O.
-import { profile, tokens } from '../../app/src/engine/text.js';
+import { impliedBound, profile, tokens } from '../../app/src/engine/text.js';
 import { crossCheck, INJECTION_FLAG } from '../../app/src/llm/extractor.js';
 
 // A claim the engine neither confirmed nor refuted: no evidence, a dispute only, or not enough evidence.
@@ -129,7 +129,7 @@ const sameQty = (a, b) => a.value === b.value && a.unit === b.unit;
 
 // Field-level correctness on statements matched to gold. Each field is scored only where the gold label sets it.
 export function scoreSemantics(gold, pairs) {
-  const fields = ['kind', 'polarity', 'quantities', 'operator', 'outcome', 'subject', 'metric', 'statistic', 'scope'];
+  const fields = ['kind', 'polarity', 'quantities', 'operator', 'direction', 'outcome', 'subject', 'metric', 'statistic', 'scope'];
   const tally = Object.fromEntries(fields.map((f) => [f, { correct: 0, total: 0 }]));
   const mark = (field, ok) => {
     tally[field].total += 1;
@@ -145,7 +145,10 @@ export function scoreSemantics(gold, pairs) {
       mark('quantities', g.quantities.every((q) => s.quantities.some((p) => sameQty(p, q))) && s.quantities.every((p) => allowed.some((q) => sameQty(p, q))));
       for (const q of g.quantities.filter((x) => x.bound)) {
         const p = s.quantities.find((x) => sameQty(x, q));
+        // operator: the bound and strictness exactly as extracted. direction: the comparison the engine
+        // actually makes, where an unstated bound takes its implied direction. Both are reported.
         mark('operator', Boolean(p) && p.bound === q.bound && p.strict === q.strict);
+        mark('direction', Boolean(p) && (p.bound ?? impliedBound(p.unit, s.text)) === q.bound);
       }
     }
     if ('outcome' in g) mark('outcome', (s.outcome ?? null) === g.outcome);
