@@ -5,6 +5,7 @@ import { auditIssues } from '../engine/index.js';
 import { chat } from '@forge/llm';
 import { kvs } from '@forge/kvs';
 import { evalStatus, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';
+import { selfTest } from '../eval/selftest.js';
 
 const resolver = new Resolver();
 
@@ -75,5 +76,7 @@ resolver.define('llmEvalStatus', ({ context }) => evalStatus(evalDeps(context)))
 resolver.define('llmEvalCall', ({ payload, context }) => runEvalCall(payload, { ...evalDeps(context), chat }));
 resolver.define('llmBudgetInit', ({ context }) => initBudget(evalDeps(context)));
 resolver.define('llmKill', ({ context }) => killSwitch(evalDeps(context)));
+// Checks the safeguards against real storage with a sentinel instead of the model.
+resolver.define('llmSelfTest', ({ context }) => selfTest({ ...evalDeps(context), deployMarker: context.appVersion ?? null }));
 
 export const handler = resolver.getDefinitions();

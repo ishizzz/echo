@@ -40,6 +40,8 @@ function memoryStore({ fail: failing = () => false } = {}) {
     },
     set: async (k, v, opts) => {
       await tick();
+      // Forge KVS key rules.
+      if (!/^(?!\s+$)[a-zA-Z0-9:._\s\-#]{1,500}$/.test(k)) throw new Error(`invalid key ${k}`);
       if (fail('set', k)) throw new Error('storage unavailable');
       if (opts?.keyPolicy === 'FAIL_IF_EXISTS' && data.has(k)) throw new Error('key exists');
       data.set(k, structuredClone(v));
@@ -174,6 +176,7 @@ test('the same issue in the same run is never called twice, even concurrently', 
   const f = fakeChat();
   const results = await Promise.all([1, 2, 3, 4, 5].map(() => runEvalCall(job(), deps(store, { chat: f.chat }))));
   assert.equal(results.filter((r) => r.ok).length, 1);
+  assert.ok(results.filter((r) => !r.ok).every((r) => /Already attempted/.test(r.reason)));
   assert.equal(f.count(), 1);
 });
 
@@ -201,7 +204,7 @@ test('a thrown call keeps the full worst case charged and is never retried', asy
 });
 
 test('missing, negative or out-of-bound usage keeps the reserve and trips the kill switch', async () => {
-  const bad = [null, { input_tokens: -5, output_tokens: 10 }, { input_tokens: 10, output_tokens: 99_999 }, { input_tokens: '10', output_tokens: 1 }];
+  const bad = [null, { input_tokens: 10, output_tokens: 10, cache_read_input_tokens: 5 }, { input_tokens: 10, output_tokens: 10, total_tokens: 99 }, { input_tokens: -5, output_tokens: 10 }, { input_tokens: 10, output_tokens: 99_999 }, { input_tokens: '10', output_tokens: 1 }];
   for (const usage of bad) {
     const store = await ready();
     const res = await runEvalCall(job(), deps(store, { chat: fakeChat(usage).chat }));
@@ -280,4 +283,14 @@ test('bundled scenarios are current, synthetic, and exclude any held-out test sp
   const file = readFileSync(new URL('../src/eval/scenarios.js', import.meta.url), 'utf8');
   assert.equal(file, render(buildScenarios()), 'run node scripts/bundle-scenarios.mjs');
   for (const issues of Object.values(SCENARIOS)) for (const i of issues) assert.match(i.description, /Synthetic sample data/);
+});
+
+test('the deployed self-test passes on a correct store and never calls a model', async () => {
+  const { selfTest } = await import('../src/eval/selftest.js');
+  const store = memoryStore();
+  store.arm();
+  const r = await selfTest({ env: { ECHO_LLM_EVAL: 'on', ECHO_LLM_EVAL_ACCOUNT: 'acc-1' }, context: CONTEXT, store, deployMarker: '1' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.realLedger.ok, false);
+  assert.equal((await selfTest({ env: ENV, context: { ...CONTEXT, accountId: 'x' }, store })).ok, false);
 });

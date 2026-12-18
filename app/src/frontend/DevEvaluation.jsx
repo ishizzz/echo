@@ -1,6 +1,6 @@
 // Dev-only LLM evaluation controls. The server enforces every limit; this tab only drives the calls.
 import React, { useState } from 'react';
-import { Button, Code, Inline, LoadingButton, SectionMessage, Select, Stack, Text } from '@forge/react';
+import { Button, Code, CodeBlock, Inline, LoadingButton, SectionMessage, Select, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const SMOKE = { scenario: 'pipeline-cutover', key: 'EVAL-5' };
@@ -15,6 +15,7 @@ const DevEvaluation = ({ status: initial }) => {
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState([]);
   const [stopped, setStopped] = useState(null);
+  const [selfTest, setSelfTest] = useState(null);
 
   const say = (line) => setLines((prev) => [...prev.slice(-40), line]);
   const refresh = () => invoke('llmEvalStatus').then(setStatus);
@@ -120,6 +121,16 @@ const DevEvaluation = ({ status: initial }) => {
         <LoadingButton appearance="primary" isLoading={busy} isDisabled={blocked} onClick={evaluate}>
           Run evaluation
         </LoadingButton>
+        <Button
+          onClick={async () => {
+            setBusy(true);
+            setSelfTest(await invoke('llmSelfTest').catch((e) => ({ error: e.message })));
+            setBusy(false);
+          }}
+          isDisabled={busy}
+        >
+          Self-test (no model calls)
+        </Button>
         <Button appearance="danger" onClick={act('llmKill')} isDisabled={Boolean(status.killed)}>
           Switch off paid calls
         </Button>
@@ -129,6 +140,7 @@ const DevEvaluation = ({ status: initial }) => {
           <Text>{stopped}</Text>
         </SectionMessage>
       )}
+      {selfTest && <CodeBlock language="json" text={JSON.stringify(selfTest, null, 2)} />}
       <Stack space="space.050">
         {lines.map((line, i) => (
           <Text key={i}>{line}</Text>

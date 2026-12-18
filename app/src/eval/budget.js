@@ -19,8 +19,8 @@ const round = (x) => Math.round(x * 1e8) / 1e8;
 
 export class BudgetError extends Error {}
 
-// Worst-case cost of one call. Input tokens are bounded by the request's UTF-8 size, plus overhead,
-// since every token covers at least one byte. Output is bounded by max_completion_tokens.
+// Worst-case cost of one call. Input tokens are bounded by the request's UTF-8 size (every token covers
+// at least one byte) plus 1,000 for provider overhead; Claude's tool-use system prompt is under 600. Output is bounded by max_completion_tokens.
 export function worstCase(request, model) {
   const bytes = new TextEncoder().encode(JSON.stringify(request)).length;
   const inputTokens = bytes + 1000;
@@ -30,9 +30,14 @@ export function worstCase(request, model) {
 }
 
 // Usage we trust enough to refund the unused part of a reservation.
+// Forge documents only input, output and total tokens. Any other field (cache, thinking), or a total
+// that doesn't add up, means billing we didn't model, so nothing is refunded.
+const USAGE_FIELDS = new Set(['input_tokens', 'output_tokens', 'total_tokens']);
 export function trustedCost(usage, model, bound) {
   const ok = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   if (!usage || !ok(usage.input_tokens, bound.inputTokens) || !ok(usage.output_tokens, bound.outputTokens)) return null;
+  if (Object.keys(usage).some((k) => !USAGE_FIELDS.has(k))) return null;
+  if (usage.total_tokens !== undefined && usage.total_tokens !== usage.input_tokens + usage.output_tokens) return null;
   const usd = estimateCost(usage, model);
   return Number.isFinite(usd) && usd <= bound.usd ? usd : null;
 }

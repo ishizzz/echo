@@ -73,10 +73,17 @@ async function guardedCall(payload, { env, context, chat, store, log, now }) {
   if (bound.inputTokens - 1000 > LIMITS.maxRequestBytes) return refuse('Request is too large.');
 
   // One attempt per issue and run, claimed atomically, so a failed or duplicate call is never repeated.
-  const label = `${runId}/${model}/${scenario}/${key}`;
-  await store.set(`llm-eval-attempt:${label}`, { at: now() }, { keyPolicy: 'FAIL_IF_EXISTS' }).catch(() => {
-    throw new BudgetError(`Already attempted ${key} in run ${runId} (or storage failed). Start a new run to call it again.`);
-  });
+  // Forge storage keys allow letters, digits and : . _ - # only.
+  const label = `${runId}:${model}:${scenario}:${key}`;
+  const attemptKey = `llm-eval-attempt:${label}`;
+  const attemptId = `${now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    await store.set(attemptKey, { id: attemptId, at: now() }, { keyPolicy: 'FAIL_IF_EXISTS' });
+  } catch (e) {
+    const there = await store.get(attemptKey);
+    if (there) throw new BudgetError(`Already attempted ${key} in run ${runId}. Start a new run to call it again.`);
+    throw new BudgetError(`Could not record the attempt: ${e?.message ?? e}`);
+  }
 
   const reservation = await reserve(store, { usd: bound.usd, label, limits: LIMITS, now: now() });
   if (reservation.refused) return refuse(reservation.refused);
