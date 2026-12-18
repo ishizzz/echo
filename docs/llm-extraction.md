@@ -56,6 +56,12 @@ Sonnet's statements stay primary. Deterministic rules only normalize or check ea
 
 Results: `data/eval/results/v2-r1-hybrid.md`. The Dedup evidence-matching change is held back on purpose.
 
+## Known limitations (frozen at `freeze-sonnet-hybrid-v1`)
+
+- **Grouping recall.** Similarity thresholds (0.45 strong, 0.2 weak) were tuned on the rule extractor. With the richer Sonnet output, IDF weights shift, so some true paraphrases score just under 0.2 and stay ungrouped (62% end-to-end recall on development data). Not tuned further, to avoid fitting the development set.
+- **Linked failures with different wording.** A linked bug ("312 duplicate records… after EVAL-12") isn't treated as evidence against a claim ("dedup job completes without errors") when they share no subject words, so the claim shows as unsupported instead of contradicted. A planned change would let explicit links and key references establish relevance, but never contradiction on their own.
+- **Units.** Only users, ms, percent, records, checks and rps are understood. Numbers in other units (rows, minutes, GB) are ignored.
+
 ## Paid-call safeguards (development only)
 
 Forge has no hard dollar cap. It only has usage emails at 50/75/90/100%, and an hourly Forge LLM quota of $1 per hour per app for apps that aren't paid. That quota limits the rate, not the total. So Echo enforces its own ceiling, and **the $5 maximum is not guaranteed by the platform**.
