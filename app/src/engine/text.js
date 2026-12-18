@@ -139,7 +139,8 @@ export const impliedBound = (unit, sentence) => (lowerIsBetter(unit, sentence) ?
 // Finds numbers that carry a unit, e.g. "50k concurrent users" -> { value: 50000, unit: 'users', bound: 'min', strict: false }.
 // bound: 'min' (at least) or 'max' (at most). strict: the limit itself does not count ("under", "more than").
 // An explicit comparison word wins; otherwise the unit decides, inclusive.
-export function quantities(text) {
+// With { implied: false } a number with no comparison word gets bound null instead (used by the hybrid path).
+export function quantities(text, { implied = true } = {}) {
   const found = [];
   const re = /(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?(?![\w])\s*/g;
   let m;
@@ -148,7 +149,7 @@ export function quantities(text) {
     const unit = UNITS.find(([pattern]) => pattern.test(rest))?.[1];
     if (!unit) continue;
     const before = text.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
-    const [, bound, strict] = COMPARATORS.find(([p]) => p.test(before)) ?? [null, lowerIsBetter(unit, text) ? 'max' : 'min', false];
+    const [, bound, strict] = COMPARATORS.find(([p]) => p.test(before)) ?? [null, implied ? (lowerIsBetter(unit, text) ? 'max' : 'min') : null, false];
     const multiplier = { k: 1e3, m: 1e6 }[m[2]?.toLowerCase()] ?? 1;
     found.push({ value: Number(m[1].replace(/,/g, '')) * multiplier, unit, bound, strict, text: m[0].trim() });
   }
@@ -193,6 +194,30 @@ export function profile(text) {
     stats: [...new Set((text.match(STATS) ?? []).map((x) => x.toLowerCase().replace('average', 'avg').replace('mean', 'avg')))],
     scopes: SCOPES.filter(([, re]) => re.test(text)).map(([name]) => name),
   };
+}
+
+// The unit at the start of `rest`, e.g. " records per second" -> 'records', or null.
+export const unitAfter = (rest) => UNITS.find(([pattern]) => pattern.test((rest ?? '').trimStart().toLowerCase()))?.[1] ?? null;
+
+// Written numbers: "eight thousand" -> 8000, "twelve" -> 12. Null if any word is not a number word.
+const SMALL = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const SCALE = { hundred: 100, thousand: 1e3, million: 1e6 };
+export function parseWordNumber(words) {
+  const parts = (words ?? '').toLowerCase().replace(/-/g, ' ').split(/\s+/).filter((w) => w && w !== 'and');
+  if (!parts.length) return null;
+  let total = 0;
+  let current = 0;
+  for (const w of parts) {
+    if (SMALL.includes(w)) current += SMALL.indexOf(w);
+    else if (TENS[w]) current += TENS[w];
+    else if (w === 'hundred') current = (current || 1) * 100;
+    else if (SCALE[w]) {
+      total += (current || 1) * SCALE[w];
+      current = 0;
+    } else return null;
+  }
+  return total + current;
 }
 
 export const references = (text) => [...new Set((text ?? '').match(KEY_PATTERN) ?? [])];

@@ -9,7 +9,7 @@ import { evaluateScenario } from './evaluate.mjs';
 const root = new URL('../../', import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 
-export function evaluateAll({ runsDir = null } = {}) {
+export function evaluateAll({ runsDir = null, hybrid = false } = {}) {
   return readdirSync(new URL('data/annotated/', root))
     .filter((f) => f.endsWith('.labels.json'))
     .sort()
@@ -19,7 +19,7 @@ export function evaluateAll({ runsDir = null } = {}) {
       const { issues, keys } = toIssues(read(labels.input), 'EVAL');
       const runFile = runsDir && resolve(runsDir, `${scenario}.json`);
       const run = runFile && existsSync(runFile) ? JSON.parse(readFileSync(runFile, 'utf8')) : null;
-      const replay = run && replayExtractor(run);
+      const replay = run && replayExtractor(run, { hybrid });
 
       const started = performance.now();
       const audit = auditIssues(issues, { includeStatements: true, extractor: replay?.extractor });
@@ -39,6 +39,7 @@ export function evaluateAll({ runsDir = null } = {}) {
           warnings: replay.report.warnings.length,
           fallbacks: replay.report.fallbacks,
           skipped: replay.report.skipped.length,
+          hybridNotes: replay.report.hybrid,
           rejectedDetail: replay.report.rejected,
         };
       }

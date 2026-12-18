@@ -103,6 +103,14 @@ export function validateClaim(c, issue) {
 const REPORT_HINT = /\b(results?|report|incident|post-?mortem|reconciliation|benchmark|test run)\b/i;
 const REPORT_TYPES = /^(bug|incident|problem)$/i;
 
+// Whether the issue itself is a report, from its type or summary alone.
+export const isReportIssue = (issue) => REPORT_HINT.test(issue.summary ?? '') || REPORT_TYPES.test(issue.issueType ?? '');
+
+// Whether an issue reports what happened: a report-like summary, a Bug/Incident type, or observation wording.
+export function isReportContext(issue, lines = [issue.summary ?? '', ...sentences(issue.description)]) {
+  return REPORT_HINT.test(issue.summary ?? '') || REPORT_TYPES.test(issue.issueType ?? '') || lines.some((l) => isObservation(l));
+}
+
 function outcomeOf(text) {
   if (isFailure(text)) return isRecovered(text) ? 'recovered' : 'fail';
   return isPass(text) ? 'pass' : null;
@@ -130,8 +138,10 @@ export function extractClaims(issue) {
     ...sentences(issue.description).map((text) => ({ field: 'description', text })),
   ].filter((l) => l.text.trim());
 
-  const reportContext =
-    REPORT_HINT.test(summary) || REPORT_TYPES.test(issue.issueType ?? '') || lines.some((l) => isObservation(l.text));
+  const reportContext = isReportContext(
+    issue,
+    lines.map((l) => l.text)
+  );
 
   const claims = [];
   lines.forEach((line, i) => {

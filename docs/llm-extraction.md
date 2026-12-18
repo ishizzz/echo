@@ -45,6 +45,17 @@ Results so far come from the development and sample scenarios. These were inspec
   1. Model statements now go through the disclaimer-line rule the rule extractor already uses: a quote is skipped only if it lies entirely on a line starting "Synthetic sample". Limitations and negative evidence on ordinary lines are kept.
   2. `direction` (the comparison the engine actually makes) is reported next to `operator` (the bound exactly as extracted). `operator` keeps its original definition.
 
+### Hybrid post-processing (`app/src/llm/hybrid.js`, opt-in via `--hybrid`)
+
+Sonnet's statements stay primary. Deterministic rules only normalize or check each statement against its own quote; rule-only statements are never added.
+
+1. **Numbers** are re-read from the quote: percentages, `8k`, ranges and explicit comparison words. A model number is kept only if it appears in the quote, parses to the model's value, and its unit is named in that quote. That covers written numbers and "312 duplicate records".
+2. **Context:** the quote is kept, and the containing sentence is stored as `context`. Only a heading fragment ("Capacity: verified.", "Done.") merges, into the statement right after it, and only if both have the same kind and polarity.
+3. **Self-reported outcomes:** a measurement that only reports success, with no observation wording and no numbers, in an issue whose type and summary don't make it a report, is treated as a claim (`evidenceQuality: 'self-reported'`). Other measurements keep their kind and are marked `observed`, `reported` or `ambiguous`. Self-reported failures stay negative evidence.
+4. **Commentary gate:** drops text like "This is an extrapolation." or one-word lines. Claims with no numbers, such as qualitative, categorical, negative and security claims, are kept.
+
+Results: `data/eval/results/v2-r1-hybrid.md`. The Dedup evidence-matching change is held back on purpose.
+
 ## Paid-call safeguards (development only)
 
 Forge has no hard dollar cap. It only has usage emails at 50/75/90/100%, and an hourly Forge LLM quota of $1 per hour per app for apps that aren't paid. That quota limits the rate, not the total. So Echo enforces its own ceiling, and **the $5 maximum is not guaranteed by the platform**.

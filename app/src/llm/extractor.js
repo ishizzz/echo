@@ -8,6 +8,7 @@ import { extractClaims, validateClaim } from '../engine/claim.js';
 import { hasClaimVerb, isDisclaimerQuote, isFailure, isNegated, isObservation, isPass, isTarget, isUntested, quantities, references } from '../engine/text.js';
 import { CLAIM_TOOL, TOOL_NAME } from './tool.js';
 import { buildMessages, PROMPT_VERSION } from './prompt.js';
+import { hybridize } from './hybrid.js';
 
 // Credits per 1M tokens (Forge LLMs pricing page, checked 2026-12-13). Input credits cost $0.10, output $0.50.
 export const PRICING = {
@@ -82,9 +83,13 @@ export function toClaims(args, issue, label) {
     // A number written in words ("eight thousand") is dropped with a warning: we cannot check it.
     const qs = [];
     const dropped = [];
+    const unparsed = [];
     for (const q of Array.isArray(s?.quantities) ? s.quantities : []) {
       if (typeof q?.number_text !== 'string' || !(s.quote ?? '').includes(q.number_text)) reasons.push(`number "${q?.number_text}" is not in the quote`);
-      else if (parseNumber(q.number_text) === null) dropped.push(q.number_text);
+      else if (parseNumber(q.number_text) === null) {
+        dropped.push(q.number_text);
+        unparsed.push({ value: q.value, unit: q.unit, bound: null, strict: false, text: q.number_text });
+      }
       else if (parseNumber(q.number_text) !== q.value) reasons.push(`value ${q.value} does not match "${q.number_text}"`);
       else qs.push(q);
     }
@@ -104,6 +109,8 @@ export function toClaims(args, issue, label) {
       about: s?.about,
     };
     if (claim.about && claim.about.subject == null) delete claim.about;
+    // Kept aside for the hybrid path, which checks written numbers against the quote. Ignored otherwise.
+    if (unparsed.length) claim.unparsedQuantities = unparsed;
     reasons.push(...validateClaim(claim, issue));
     if (reasons.length) rejected.push({ reason: reasons.join('; '), statement: s });
     // Disclaimer lines are skipped, as the rule extractor skips them. Counted, not rejected.
@@ -172,9 +179,10 @@ export async function recordRun(issues, { chat, model, maxTokens }) {
 
 // A synchronous extractor over a recorded run, for auditIssues. Issues whose call failed fall back to
 // the rule-based extractor, and say so in each claim's `extractor` field.
-export function replayExtractor(run, { fallback = extractClaims } = {}) {
-  const label = labelFor(run.model);
-  const report = { rejected: [], warnings: [], fallbacks: [], skipped: [] };
+// With hybrid, model claims also go through deterministic normalization (llm/hybrid.js).
+export function replayExtractor(run, { fallback = extractClaims, hybrid = false } = {}) {
+  const label = `${labelFor(run.model)}${hybrid ? '+hybrid' : ''}`;
+  const report = { rejected: [], warnings: [], fallbacks: [], skipped: [], hybrid: [] };
   const extractor = (issue) => {
     const entry = run.issues[issue.key];
     if (!entry?.args) {
@@ -185,7 +193,10 @@ export function replayExtractor(run, { fallback = extractClaims } = {}) {
     report.skipped.push(...skipped.map((x) => ({ key: issue.key, ...x })));
     report.rejected.push(...rejected.map((r) => ({ key: issue.key, ...r })));
     report.warnings.push(...warnings);
-    return claims;
+    if (!hybrid) return claims;
+    const h = hybridize(claims, issue);
+    report.hybrid.push(...h.notes.map((n) => ({ key: issue.key, ...n })));
+    return h.claims;
   };
   return { extractor, report };
 }

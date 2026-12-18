@@ -7,7 +7,7 @@ import { evaluateAll } from './lib/run-eval.mjs';
 
 const pct = (x) => (x === null ? '  n/a' : `${(x * 100).toFixed(0).padStart(4)}%`);
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
-const results = evaluateAll({ runsDir: arg('--runs') });
+const results = evaluateAll({ runsDir: arg('--runs'), hybrid: process.argv.includes('--hybrid') });
 
 if (process.argv.includes('--json')) {
   // Timing is left out so the output is deterministic and can be diffed against a baseline.

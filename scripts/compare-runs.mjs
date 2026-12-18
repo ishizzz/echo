@@ -1,6 +1,7 @@
 // Compares repeated LLM runs with the rule baseline. Reports mean, min and max per model, never just the best run.
 // Usage: node scripts/compare-runs.mjs data/eval/runs/<runId> [...more run dirs]
 // Only runs made with the current prompt version are aggregated; older ones are listed as excluded.
+// --hybrid adds a column per model with the hybrid post-processing applied to the same records.
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { evaluateAll } from './lib/run-eval.mjs';
@@ -78,10 +79,14 @@ const stat = (m, runs) => {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const groups = { 'rules (v3 baseline)': [summarize(evaluateAll())] };
   const excluded = [];
-  for (const dir of process.argv.slice(2)) {
+  const withHybrid = process.argv.includes('--hybrid');
+  for (const dir of process.argv.slice(2).filter((a) => !a.startsWith('--'))) {
     const { model, promptVersion } = runInfo(dir);
     if (promptVersion !== PROMPT_VERSION) excluded.push(`${dir} (${promptVersion})`);
-    else (groups[`${model} ${promptVersion}`] ??= []).push(summarize(evaluateAll({ runsDir: dir })));
+    else {
+      (groups[`${model} ${promptVersion}`] ??= []).push(summarize(evaluateAll({ runsDir: dir })));
+      if (withHybrid) (groups[`${model} ${promptVersion} hybrid`] ??= []).push(summarize(evaluateAll({ runsDir: dir, hybrid: true })));
+    }
   }
   const metrics = [...new Set(Object.values(groups).flatMap((runs) => runs.flatMap(Object.keys)))];
   const heads = Object.entries(groups).map(([g, runs]) => `${g} (${runs.length} run${runs.length > 1 ? 's' : ''})`);
