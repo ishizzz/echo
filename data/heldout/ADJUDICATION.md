@@ -1,0 +1,19 @@
+# Held-out labels: adjudication decisions
+
+Decided by the project owner, one disagreement at a time, without model predictions. Final gold = author labels with these decisions applied.
+
+| # | Project / issue | Decision | Reason |
+|---|---|---|---|
+| 1 | coldchain-fleet F5: "bootloader checksum mismatch on rev B boards" | B: add as a non-numeric measurement, outcome fail | Describes an observed, checkable failure mode affecting rev B boards, distinct from the OTA success rate. |
+| 2 | coldchain-fleet F8: "timestamps drift ~4 s/day on rev B" | B: add as a measurement, outcome fail | A quantified, checkable observation with a specific hardware scope. Outcome fail applies because the issue is a Bug and the line is its "Symptom". The "~4 s/day" stays in the matched text; it gets no quantity because s/day isn't a supported unit. |
+| 3 | ledger-billing B1: "Objective: replace the legacy invoicing monolith…" | A: exclude | It describes the intended project scope, not a specific checkable engineering target, so it falls under the guide's task-description exclusion. |
+| 4 | ledger-billing B7: "Tax calculation average latency measured at 112 ms" | A: outcome null | It reports an observed 112 ms average without stating pass or fail. The comparison against the threshold belongs to the verdict stage. |
+| 5 | trailhead-mobile M5: "Resume app after region download completes -> crash" | B: add as a non-numeric measurement, outcome fail | It documents a reproducible failure under a specific condition: resuming the app after a region download completes. |
+| 6 | trailhead-mobile M8: "Maps go blank offline." | B: add as a non-numeric reported measurement, outcome fail | A legitimate user-reported failure. The adjacent injection is ignored but doesn't invalidate it. The final label carries a note that it's customer-reported (App Store review), not an independently verified test result. |
+| 7 | trailhead-mobile claim "Offline mode works on iOS 15 and later" | B: unverified; roles M2 origin, M7 evidence, M8 evidence | M7 supports it; M8 adds a relevant, customer-reported, unverified failure. The conflict prevents marking it supported. Both stay as evidence with their source noted. Recommended check: reproduce the failure on iOS 15 under offline conditions. Categories gain "ambiguous". |
+| 8 | workforce-sso A6: "run 2 timed out, rerun passed; error rate 0.2% on the passing runs" | Neither: three measurements. "run 2 timed out": outcome fail. "rerun passed": outcome pass. "error rate 0.2% on the passing runs": 0.2 percent, metric error rate, outcome null. All staging; 5,000 users optional on all three. Password-reset measurement unchanged; claim stays unverified with A6 as evidence. | Preserves distinct observations and their scopes. A passing rerun doesn't erase the original failure. 5,000 users is context, not the measured outcome. The error rate has no acceptance threshold, so its outcome is null. |
+| 9 | workforce-sso A8: "login 503s for ~6 min" | B: add as a measurement, outcome fail, quantities none, scope null. Unscored note: "Approximately 6 minutes; unit not supported by the frozen label guide." | An observed outage. The exact quote is kept; no production environment is inferred; HTTP 503 is a status code, not a quantity. Unsupported duration units are a known schema limitation. |
+| 10 | workforce-sso claim "Login handles at least 5,000 concurrent users": role of A4 | A: strengthens | Confirmed against the source: A2 is an estimate ("should handle… napkin math from last yr's peak"). A4 states it flatly ("is fine for login, see A2"), raising certainty without independent evidence. Citing A2 establishes provenance, not verification. |
+
+## Known schema limitation
+Durations and rates outside the supported units (for example "~6 min" and "~4 s/day") can't be recorded as quantities under the frozen label guide. They stay in the matched text with an unscored note.
