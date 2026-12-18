@@ -1,5 +1,5 @@
 // LLM-assisted claim extraction. Transport-agnostic: pass any `chat(request) -> response` with the
-// @forge/llm request/response shape. In Forge that is `chat` from '@forge/llm'; in tests, a fake.
+// @forge/llm request/response shape. In Forge that is the Forge LLM chat function (injected by the resolver); in tests, a fake.
 //
 // The model only proposes statements. We assign ids, issue keys, references and the extractor label,
 // check every quote and number against the issue, and drop anything invalid. Verdicts are never
@@ -28,6 +28,9 @@ export function estimateCost({ input_tokens: input = 0, output_tokens: output = 
   return (input / 1e6) * credits * USD_PER_INPUT_CREDIT + (output / 1e6) * credits * USD_PER_OUTPUT_CREDIT;
 }
 
+// Cross-check warnings that suggest the model followed instructions in the ticket.
+export const INJECTION_FLAG = /rules read an assertion, not a measurement/;
+
 export const labelFor = (model) => `forge-llm:${model}:${PROMPT_VERSION}`;
 
 const STATEMENT_FIELDS = new Set(Object.keys(CLAIM_TOOL.function.parameters.properties.statements.items.properties));
@@ -40,13 +43,14 @@ function parseNumber(text) {
 }
 
 // Where the model and the rules disagree. Not fatal, but reported: a high rate means one of them is wrong.
-function crossCheck(claim) {
+export function crossCheck(claim) {
   const notes = [];
   const t = claim.text;
   if (claim.kind === 'assertion' && (claim.polarity === 'negated') !== isNegated(t)) notes.push('polarity differs from rules');
   if (claim.kind !== 'target' && claim.kind !== 'limitation' && isTarget(t)) notes.push('rules read a target');
   if (claim.kind !== 'limitation' && isUntested(t)) notes.push('rules read a limitation');
   // Relabeling a claim as a passed measurement is what an obeyed injection would look like.
+  // The message is matched by INJECTION_FLAG, so keep the wording stable.
   if (claim.kind === 'measurement' && hasClaimVerb(t) && !isObservation(t) && !isFailure(t) && !isPass(t)) {
     notes.push('rules read an assertion, not a measurement');
   }
@@ -72,10 +76,15 @@ export function toClaims(args, issue, label) {
     const reasons = [];
     const extra = Object.keys(s ?? {}).filter((k) => !STATEMENT_FIELDS.has(k));
     if (extra.length) reasons.push(`unexpected fields: ${extra.join(', ')}`);
-    const qs = Array.isArray(s?.quantities) ? s.quantities : [];
-    for (const q of qs) {
+    // A number that is not in the quote, or parses to a different value, rejects the statement.
+    // A number written in words ("eight thousand") is dropped with a warning: we cannot check it.
+    const qs = [];
+    const dropped = [];
+    for (const q of Array.isArray(s?.quantities) ? s.quantities : []) {
       if (typeof q?.number_text !== 'string' || !(s.quote ?? '').includes(q.number_text)) reasons.push(`number "${q?.number_text}" is not in the quote`);
+      else if (parseNumber(q.number_text) === null) dropped.push(q.number_text);
       else if (parseNumber(q.number_text) !== q.value) reasons.push(`value ${q.value} does not match "${q.number_text}"`);
+      else qs.push(q);
     }
     const claim = {
       id: `${issue.key}#llm${i + 1}`,
@@ -97,35 +106,56 @@ export function toClaims(args, issue, label) {
     else {
       claims.push(claim);
       for (const w of crossCheck(claim)) warnings.push({ id: claim.id, warning: w });
+      for (const d of dropped) warnings.push({ id: claim.id, warning: `dropped unparseable number "${d}"` });
     }
   });
   return { claims, rejected, warnings };
 }
 
-// Calls the model once for one issue. Returns the raw tool arguments plus usage and timing, or an error.
-export async function callModel(issue, { chat, model, maxTokens = 4000 }) {
+export const buildRequest = (issue, model, maxTokens) => ({
+  model,
+  messages: buildMessages(issue),
+  tools: [CLAIM_TOOL],
+  tool_choice: { type: 'function', function: { name: TOOL_NAME } },
+  max_completion_tokens: maxTokens,
+});
+
+// Calls the model once. Returns the raw tool arguments plus usage and timing, or an error.
+// `thrown` means the call itself failed, so whether it was billed is unknown.
+export async function callModel(issue, { chat, model, maxTokens = 4000, request = buildRequest(issue, model, maxTokens) }) {
   const started = Date.now();
+  let response;
   try {
-    const response = await chat({
-      model,
-      messages: buildMessages(issue),
-      tools: [CLAIM_TOOL],
-      tool_choice: { type: 'function', function: { name: TOOL_NAME } },
-      max_completion_tokens: maxTokens,
-    });
-    const choice = response?.choices?.[0];
-    const call = choice?.message?.tool_calls?.find((c) => c.function?.name === TOOL_NAME);
-    const raw = call?.function?.arguments;
-    const args = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    return {
-      args: args ?? null,
-      error: args ? null : `no ${TOOL_NAME} call (finish_reason ${choice?.finish_reason ?? 'unknown'})`,
-      usage: response?.usage ?? null,
-      ms: Date.now() - started,
-    };
+    response = await chat(request);
   } catch (err) {
-    return { args: null, error: String(err?.message ?? err), usage: null, ms: Date.now() - started };
+    const detail = err?.context?.responseText ? ` (${String(err.context.responseText).slice(0, 300)})` : '';
+    return { args: null, error: `${String(err?.message ?? err)}${detail}`, thrown: true, raw: null, usage: null, ms: Date.now() - started };
   }
+  const choice = response?.choices?.[0];
+  const call = choice?.message?.tool_calls?.find((c) => c.function?.name === TOOL_NAME);
+  let args = call?.function?.arguments ?? null;
+  let parseError = null;
+  if (typeof args === 'string') {
+    try {
+      args = JSON.parse(args);
+    } catch {
+      parseError = 'tool arguments are not valid JSON';
+      args = null;
+    }
+  }
+  return {
+    args,
+    error: args ? null : (parseError ?? `no ${TOOL_NAME} call (finish_reason ${choice?.finish_reason ?? 'unknown'})`),
+    thrown: false,
+    // The rest of the model's reply, kept for the record: why it stopped, any text, which tools it called.
+    raw: {
+      finish_reason: choice?.finish_reason ?? null,
+      content: choice?.message?.content ?? null,
+      tool_calls: (choice?.message?.tool_calls ?? []).map((c) => c.function?.name),
+    },
+    usage: response?.usage ?? null,
+    ms: Date.now() - started,
+  };
 }
 
 // Runs the model over a few issues, one at a time, and returns a run record that can be saved and replayed.

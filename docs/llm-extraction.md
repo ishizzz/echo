@@ -1,6 +1,6 @@
 # LLM extraction with Forge LLMs
 
-Status: the code and tests are in place. **No model has been called, and the manifest is unchanged.** The next step needs your approval (see Setup).
+Status: v4.0.0, with the `llm` module and `storage:app`, is deployed to development. **No model has been called yet.**
 
 ## Design
 
@@ -31,13 +31,48 @@ issue ──► buildMessages (prompt.js) ──► chat() ──► tool argume
 | Model and rules disagree | Polarity, kind, unit and bound differences are counted as warnings in every run. |
 | Call fails | That issue falls back to the rule extractor. Each claim's `extractor` says which method produced it. |
 
-## Setup you need to do (after approving)
+## Paid-call safeguards (development only)
 
-1. **Billing.** Forge LLMs has no free quota, and usage is billed to the app developer on the Forge monthly bill. Add billing details in the Developer Console if you haven't. The cost dashboard is under Usage and costs. Atlassian describes usage alerts at 50/75/90/100% of a budget; check whether you can set a budget there, since I couldn't confirm it from the docs.
-2. **Approve the manifest change.** Adding `modules.llm: [{ key: echo-llm, model: [claude] }]` is a **major version**. Your development installation must accept the upgrade (`forge install --upgrade`, as with the scope change before). Admins see that the app uses Forge LLMs.
-3. **Approve the spend cap** below.
+Forge has no hard dollar cap. It only has usage emails at 50/75/90/100%, and an hourly Forge LLM quota of $1 per hour per app for apps that aren't paid. That quota limits the rate, not the total. So Echo enforces its own ceiling, and **the $5 maximum is not guaranteed by the platform**.
 
-What I would then do: add the `llm` module and `@forge/llm` 1.1.1, plus a **development-only** resolver. It accepts at most 20 bundled synthetic issues, refuses outside the development environment, and returns a run record. A hidden dev tab runs one scenario at a time and shows the record to save under `data/eval/runs/`. No Jira data is sent; only the bundled synthetic scenarios are.
+- **One path.** Only `resolvers/index.js` imports the paid model, and it only passes it to `runEvalCall` (`app/src/eval/runner.js`). A test enforces this.
+- **Gates, all server-side and failing closed:**
+  1. The kill switch is off.
+  2. `ECHO_LLM_EVAL=on` (development variables only).
+  3. Your account matches `ECHO_LLM_EVAL_ACCOUNT`.
+  4. The installation matches `ECHO_LLM_EVAL_INSTALL`.
+  5. The environment is not production.
+  6. The model is Sonnet 5.5 or Haiku 5.5.
+  7. The issue is a bundled synthetic one.
+  8. It's the first attempt for that issue in this run.
+- **Global ceiling: $2** (`app/src/eval/budget.js`, a code constant).
+  - The ledger is an append-only log in Forge storage. Each reservation atomically claims the next entry (`FAIL_IF_EXISTS`), so concurrent requests can't both use the same headroom.
+  - Forge storage is per installation, so pinning paid calls to one installation is what makes this ledger global.
+  - No TTL and no deletes, so deploys, restarts and billing months don't reset it.
+  - A missing ledger refuses calls. It's created once, starting from `ECHO_LLM_PRIOR_SPEND_USD`, and can't be recreated lower.
+- **Worst-case reservation, before each call:**
+  - Input tokens are bounded by the request's size in bytes plus 1,000, and output by 2,000 tokens.
+  - Requests over 60 KB are refused, and so are models with unknown prices.
+  - Refunds happen only when usage is complete and within the bound.
+  - A thrown call has unknown billing. It keeps the full reservation and is never retried.
+  - Missing or out-of-bound usage keeps the reservation and latches the kill switch.
+- **Kill switch:** the "Switch off paid calls" button (a storage latch, effective immediately), or `ECHO_LLM_KILL=on` (takes effect on deploy).
+- **Fallback:** every refusal returns `fallback: 'rules'`. Replay uses the rules for any issue without a model result. Live audits use only the rules.
+- **Limits:** 20 calls per minute, 400 calls in total.
+- **Uninstalling deletes Forge storage.** After a reinstall, set `ECHO_LLM_PRIOR_SPEND_USD` to the billed amount before recreating the ledger.
+- **Records:** `node scripts/fetch-eval-runs.mjs 2h` rebuilds them from the logs. `scripts/compare-runs.mjs` reports mean (min–max) per model next to the rule baseline.
+
+## Setup you need to do (only if we go ahead with paid calls)
+
+1. Billing details in the Developer Console. Forge LLMs has no free quota.
+2. Variables:
+   ```bash
+   forge variables set -e development ECHO_LLM_EVAL on
+   forge variables set -e development ECHO_LLM_EVAL_ACCOUNT <your-account-id>
+   forge variables set -e development ECHO_LLM_EVAL_INSTALL <installation id shown in the dev tab>
+   forge variables set -e development ECHO_LLM_PRIOR_SPEND_USD 0
+   ```
+3. Redeploy, click **Create ledger**, then **Smoke test**.
 
 ## Proposed model and cost
 

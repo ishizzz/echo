@@ -2,6 +2,9 @@ import Resolver from '@forge/resolver';
 import { MOCK_AUDIT } from '../data/mockAudit';
 import { JiraError, listProjectIssues, listProjects } from '../jira/client';
 import { auditIssues } from '../engine/index.js';
+import { chat } from '@forge/llm';
+import { kvs } from '@forge/kvs';
+import { evalStatus, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';
 
 const resolver = new Resolver();
 
@@ -64,5 +67,13 @@ resolver.define('auditProject', async ({ payload }) => {
     return toErrorResult(e);
   }
 });
+
+// Dev-only LLM evaluation on bundled synthetic issues. The only place the paid model is reachable;
+// every gate and the spend ceiling are enforced in eval/runner.js. Never touches Jira data.
+const evalDeps = (context) => ({ env: process.env, context, store: kvs });
+resolver.define('llmEvalStatus', ({ context }) => evalStatus(evalDeps(context)));
+resolver.define('llmEvalCall', ({ payload, context }) => runEvalCall(payload, { ...evalDeps(context), chat }));
+resolver.define('llmBudgetInit', ({ context }) => initBudget(evalDeps(context)));
+resolver.define('llmKill', ({ context }) => killSwitch(evalDeps(context)));
 
 export const handler = resolver.getDefinitions();

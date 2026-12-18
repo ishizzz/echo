@@ -1,0 +1,141 @@
+// Dev-only LLM evaluation controls. The server enforces every limit; this tab only drives the calls.
+import React, { useState } from 'react';
+import { Button, Code, Inline, LoadingButton, SectionMessage, Select, Stack, Text } from '@forge/react';
+import { invoke } from '@forge/bridge';
+
+const SMOKE = { scenario: 'pipeline-cutover', key: 'EVAL-5' };
+const RUN_OPTIONS = [1, 2, 3].map((n) => ({ label: `${n} run${n > 1 ? 's' : ''}`, value: n }));
+
+const usd = (n) => `$${(n ?? 0).toFixed(4)}`;
+
+const DevEvaluation = ({ status: initial }) => {
+  const [status, setStatus] = useState(initial);
+  const [model, setModel] = useState({ label: initial.models?.[0], value: initial.models?.[0] });
+  const [runs, setRuns] = useState(RUN_OPTIONS[0]);
+  const [busy, setBusy] = useState(false);
+  const [lines, setLines] = useState([]);
+  const [stopped, setStopped] = useState(null);
+
+  const say = (line) => setLines((prev) => [...prev.slice(-40), line]);
+  const refresh = () => invoke('llmEvalStatus').then(setStatus);
+  const ledger = status.ledger ?? {};
+  const blocked = !status.allowed || Boolean(status.killed) || !ledger.ok;
+
+  // Calls run one at a time and are never retried: a failed call may still have been billed.
+  const run = async (jobs) => {
+    setBusy(true);
+    setStopped(null);
+    try {
+      for (const job of jobs) {
+        const res = await invoke('llmEvalCall', job);
+        if (!res.ok) {
+          setStopped(`${res.reason} Falling back to the rule engine.`);
+          break;
+        }
+        const r = res.record;
+        say(
+          `${job.runId} ${job.scenario} ${job.key}: ${r.error ? `error ${r.error}` : `${res.summary.accepted} ok, ${res.summary.rejected} rejected`} · ${r.usage?.input_tokens ?? '?'}+${r.usage?.output_tokens ?? '?'} tokens · ${usd(r.chargedUsd)} · ${r.ms} ms`
+        );
+        if (res.stop || r.billing !== 'settled') {
+          setStopped(`Stopped: billing ${r.billing} for ${job.key}. Check before continuing.`);
+          break;
+        }
+      }
+    } catch (e) {
+      setStopped(e.message || 'Evaluation call failed.');
+    } finally {
+      await refresh().catch(() => {});
+      setBusy(false);
+    }
+  };
+
+  const act = (name) => async () => {
+    setBusy(true);
+    const res = await invoke(name).catch((e) => ({ ok: false, reason: e.message }));
+    if (!res.ok) setStopped(res.reason ?? 'Refused.');
+    await refresh().catch(() => {});
+    setBusy(false);
+  };
+
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const smoke = () => run([{ ...SMOKE, model: 'claude-sonnet-5-5', runId: `smoke-${stamp}` }]);
+  const evaluate = () => {
+    const short = model.value.includes('haiku') ? 'haiku' : 'sonnet';
+    const jobs = [];
+    for (let n = 1; n <= runs.value; n += 1) {
+      for (const [scenario, keys] of Object.entries(status.scenarios)) {
+        for (const key of keys) jobs.push({ scenario, key, model: model.value, runId: `${short}-${stamp}-r${n}` });
+      }
+    }
+    return run(jobs);
+  };
+
+  return (
+    <Stack space="space.200">
+      <SectionMessage appearance="warning" title="Development only: paid model calls">
+        <Text>
+          Sends bundled synthetic issues to Forge LLMs. Never reads Jira. Ceiling {usd(status.limits?.ceilingUsd)} estimated,
+          across all calls ever made from this installation.
+        </Text>
+      </SectionMessage>
+      {!status.allowed && (
+        <SectionMessage appearance="error" title="Not allowed here">
+          <Text>{status.reason}</Text>
+          <Text>
+            Installation: <Code>{status.installContext ?? 'unknown'}</Code>
+          </Text>
+        </SectionMessage>
+      )}
+      {status.killed && (
+        <SectionMessage appearance="error" title="Paid calls switched off">
+          <Text>{status.killed}</Text>
+        </SectionMessage>
+      )}
+      {ledger.ok ? (
+        <Text>
+          Reserved and spent (estimated): <Code>{usd(ledger.totalUsd)}</Code> of {usd(ledger.ceilingUsd)} over {ledger.calls}{' '}
+          calls.
+        </Text>
+      ) : (
+        <Inline space="space.200" alignBlock="center">
+          <Text>Spend ledger: {ledger.reason}</Text>
+          {status.allowed && (
+            <Button onClick={act('llmBudgetInit')} isDisabled={busy}>
+              Create ledger
+            </Button>
+          )}
+        </Inline>
+      )}
+      <Inline space="space.200" alignBlock="center" shouldWrap>
+        <Button onClick={smoke} isDisabled={busy || blocked}>
+          Smoke test (Sonnet, 1 issue)
+        </Button>
+        <Select
+          options={(status.models ?? []).map((m) => ({ label: m, value: m }))}
+          value={model}
+          onChange={setModel}
+          isDisabled={busy || blocked}
+        />
+        <Select options={RUN_OPTIONS} value={runs} onChange={setRuns} isDisabled={busy || blocked} />
+        <LoadingButton appearance="primary" isLoading={busy} isDisabled={blocked} onClick={evaluate}>
+          Run evaluation
+        </LoadingButton>
+        <Button appearance="danger" onClick={act('llmKill')} isDisabled={Boolean(status.killed)}>
+          Switch off paid calls
+        </Button>
+      </Inline>
+      {stopped && (
+        <SectionMessage appearance="error" title="Stopped">
+          <Text>{stopped}</Text>
+        </SectionMessage>
+      )}
+      <Stack space="space.050">
+        {lines.map((line, i) => (
+          <Text key={i}>{line}</Text>
+        ))}
+      </Stack>
+    </Stack>
+  );
+};
+
+export default DevEvaluation;
