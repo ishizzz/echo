@@ -93,6 +93,18 @@ const ProvenanceChain = ({ steps }) => (
 // Which extractor read this issue, when the audit used more than one kind.
 const SOURCE = { ai: { label: 'AI', appearance: 'inprogress' }, rules: { label: 'Rules', appearance: 'default' } };
 
+// Explicit links and key mentions are facts from Jira; everything else was inferred from wording.
+const connectionText = (parts) =>
+  parts
+    ?.map((p) =>
+      p.kind === 'link'
+        ? `Jira link to ${p.keys.join(', ')}`
+        : p.kind === 'mention'
+          ? `Issue key mentioned: ${p.keys.join(', ')}`
+          : 'Inferred from similar wording (no Jira link or key mention)'
+    )
+    .join(' · ');
+
 const ProvenanceStep = ({ step, index, sourceOf }) => (
   <Box xcss={stepStyle}>
     <Stack space="space.050">
@@ -114,6 +126,12 @@ const ProvenanceStep = ({ step, index, sourceOf }) => (
         {step.cites ? `Cites ${step.cites}. ` : ''}
         {step.note}
       </Text>
+      {step.connection?.length ? (
+        <Text>
+          <Strong>Connection: </Strong>
+          {connectionText(step.connection)}
+        </Text>
+      ) : null}
     </Stack>
   </Box>
 );

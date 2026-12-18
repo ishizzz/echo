@@ -9,6 +9,7 @@ import { selfTest } from '../eval/selftest.js';
 import { Queue } from '@forge/events';
 import { QUEUE, aiAuditResult, jobStatus, liveGate, planAudit, startAudit } from '../ai/audit.js';
 import { recordedAudit, recordedScenarios } from '../ai/recorded.js';
+import { annotateConnections } from '../ai/relations.js';
 import { killed } from '../eval/budget.js';
 
 const resolver = new Resolver();
@@ -67,7 +68,7 @@ resolver.define('auditProject', async ({ payload }) => {
   const scope = String(payload?.projectName ?? 'Selected project').slice(0, 100);
   try {
     const { issues, truncated } = await listProjectIssues(projectId);
-    return { ok: true, truncated, audit: auditIssues(issues, { scope }) };
+    return { ok: true, truncated, audit: annotateConnections(auditIssues(issues, { scope }), issues) };
   } catch (e) {
     return toErrorResult(e);
   }

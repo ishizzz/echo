@@ -11,6 +11,7 @@ import { PROMPT_VERSION } from '../llm/prompt.js';
 import { gate } from '../eval/runner.js';
 import { boundFor, paidCall } from '../eval/paid.js';
 import { killed } from '../eval/budget.js';
+import { annotateConnections } from './relations.js';
 
 export const AI_MODEL = 'claude-sonnet-5-5';
 export const PIPELINE = `${PROMPT_VERSION}+hybrid@freeze-sonnet-hybrid-v1`;
@@ -57,22 +58,36 @@ export async function planAudit(issues, store) {
   return { rows, calls, cached: rows.filter((r) => r.cached).length, skipped: rows.filter((r) => r.reason).length, maxUsd: Math.round(maxUsd * 1e4) / 1e4 };
 }
 
-// Holds the single-job lock. A lock older than STALE_MS is taken over.
-async function acquireLock(store, jobId, now) {
-  try {
-    await store.set(LOCK, { jobId, at: now }, { keyPolicy: 'FAIL_IF_EXISTS' });
-    return true;
-  } catch {
-    const held = await store.get(LOCK);
-    if (held && now - held.at < STALE_MS) return false;
-    await store.delete(LOCK);
-    return acquireLock(store, jobId, now + 1);
-  }
+// Single-job lock as numbered slots, each claimed atomically and never deleted, so two starters can't
+// both take over a stale lock. Taking over a stale slot also stops that job's remaining events.
+const slotKey = (n) => `${LOCK}:${n}`;
+async function currentSlot(store) {
+  let n = (await store.get(`${LOCK}-head`))?.n ?? 0;
+  while (await store.get(slotKey(n + 1))) n += 1;
+  return n;
 }
-const releaseLock = async (store, jobId) => {
-  const held = await store.get(LOCK);
-  if (held?.jobId === jobId) await store.delete(LOCK);
-};
+async function acquireLock(store, jobId, now) {
+  const n = await currentSlot(store);
+  const held = n ? await store.get(slotKey(n)) : null;
+  if (held && !held.released && now - held.at < STALE_MS) return null;
+  try {
+    await store.set(slotKey(n + 1), { jobId, at: now }, { keyPolicy: 'FAIL_IF_EXISTS' });
+  } catch {
+    return null; // someone else claimed it first
+  }
+  await store.set(`${LOCK}-head`, { n: n + 1 }).catch(() => {});
+  if (held && !held.released) await markStalled(store, held.jobId);
+  return n + 1;
+}
+async function releaseLock(store, jobId) {
+  const job = await store.get(`ai-job:${jobId}`);
+  const slot = job?.slot ? await store.get(slotKey(job.slot)) : null;
+  if (slot?.jobId === jobId && !slot.released) await store.set(slotKey(job.slot), { ...slot, released: true });
+}
+async function markStalled(store, jobId) {
+  const job = await store.get(`ai-job:${jobId}`);
+  if (job?.status === 'running') await store.set(`ai-job:${jobId}`, { ...job, status: 'stalled' });
+}
 
 export async function startAudit({ projectId, issues, store, env, context, queue, now = Date.now }) {
   const g = liveGate(env, context, projectId);
@@ -84,16 +99,17 @@ export async function startAudit({ projectId, issues, store, env, context, queue
   if (!plan.calls) return { ok: true, jobId: null, plan };
 
   const jobId = `${now()}-${Math.random().toString(36).slice(2, 8)}`;
-  if (!(await acquireLock(store, jobId, now()))) return { ok: false, reason: 'Another AI audit is running. Try again when it finishes.' };
+  const slot = await acquireLock(store, jobId, now());
+  if (!slot) return { ok: false, reason: 'Another AI audit is running. Try again when it finishes.' };
 
   const toCall = issues.filter((_, i) => plan.rows[i].call);
   try {
-    await store.set(`ai-job:${jobId}`, { jobId, projectId, accountId: context.accountId, startedAt: now(), total: toCall.length, status: 'running' });
+    await store.set(`ai-job:${jobId}`, { jobId, projectId, accountId: context.accountId, startedAt: now(), total: toCall.length, status: 'running', slot, maxUsd: plan.maxUsd });
     for (const [n, issue] of toCall.entries()) await store.set(`ai-job:${jobId}:s:${n}`, snapshot(issue));
     const events = toCall.map((_, n) => ({ body: { jobId, n } }));
     for (let i = 0; i < events.length; i += 50) await queue.push(events.slice(i, i + 50), { concurrency: { key: QUEUE, limit: 1 } });
   } catch (e) {
-    await store.set(`ai-job:${jobId}`, { jobId, projectId, status: 'failed', reason: String(e?.message ?? e) }).catch(() => {});
+    await store.set(`ai-job:${jobId}`, { jobId, projectId, status: 'failed', slot, reason: String(e?.message ?? e) }).catch(() => {});
     await releaseLock(store, jobId).catch(() => {});
     return { ok: false, reason: 'Could not start the AI audit. No model calls were made.' };
   }
@@ -182,7 +198,7 @@ export async function aiAuditResult({ issues, scope, store, truncated = false, j
     ai.push(issue.key);
     return hybridize(toClaims(hit.args, issue, label).claims, issue).claims;
   };
-  const audit = auditIssues(issues, { scope, extractor });
+  const audit = annotateConnections(auditIssues(issues, { scope, extractor }), issues);
   const total = issues.length;
   return {
     ok: true,

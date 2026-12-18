@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AI_MODEL, PER_AUDIT_USD, aiAuditResult, jobStatus, liveGate, planAudit, processEvent, startAudit } from '../src/ai/audit.js';
 import { recordedAudit, recordedScenarios } from '../src/ai/recorded.js';
+import { connectionOf } from '../src/ai/relations.js';
 import { initLedger, ledgerSummary } from '../src/eval/budget.js';
 import { TOOL_NAME } from '../src/llm/tool.js';
 
@@ -147,6 +148,38 @@ test('only one job runs at a time; the lock is released when it finishes', async
   assert.equal(c.ok, true);
 });
 
+test('concurrent starts admit exactly one job, including when taking over a stale lock', async () => {
+  const store = await setup();
+  const starts = await Promise.all(
+    Array.from({ length: 10 }, (_, i) => startAudit({ projectId: '100', issues: [issue(i + 1)], store, env: ENV, context: CONTEXT, queue: fakeQueue() }))
+  );
+  assert.equal(starts.filter((r) => r.ok).length, 1);
+  // 30 minutes later the first lock is stale: again exactly one starter wins, and the old job is stopped.
+  const later = () => Date.now() + 30 * 60_000;
+  const takeovers = await Promise.all(
+    Array.from({ length: 10 }, (_, i) => startAudit({ projectId: '100', issues: [issue(i + 20)], store, env: ENV, context: CONTEXT, queue: fakeQueue(), now: later }))
+  );
+  assert.equal(takeovers.filter((r) => r.ok).length, 1);
+  const first = starts.find((r) => r.ok).jobId;
+  assert.equal((await store.get(`ai-job:${first}`)).status, 'stalled');
+  const f = fakeChat();
+  await processEvent({ jobId: first, n: 0 }, { store, env: ENV, context: WORKER, chat: f.chat });
+  assert.equal(f.count(), 0, 'a stopped job makes no further calls');
+});
+
+test('one job never charges more than its per-audit limit, even with events in parallel and repeated', async () => {
+  const store = await setup();
+  const issues = Array.from({ length: 30 }, (_, i) => issue(i + 1));
+  const queue = fakeQueue();
+  const { jobId, plan } = await startAudit({ projectId: '100', issues, store, env: ENV, context: CONTEXT, queue });
+  const deps = { store, env: ENV, context: WORKER, chat: fakeChat().chat };
+  await Promise.all([...queue.events, ...queue.events].map((e) => processEvent(e.body, deps)));
+  const reserved = [...store.data.entries()].filter(([k, v]) => k.startsWith('llm-spend:') && v.kind === 'reserve' && v.label.includes(jobId));
+  const total = reserved.reduce((a, [, v]) => a + v.deltaUsd, 0);
+  assert.equal(reserved.length, plan.calls);
+  assert.ok(total <= PER_AUDIT_USD + 1e-9, String(total));
+});
+
 test('the kill switch and a wrong installation stop the worker before any call', async () => {
   const store = await setup();
   const queue = fakeQueue();
@@ -181,10 +214,37 @@ test('a refused start makes no calls and pushes nothing', async () => {
   assert.equal(queue.events.length, 0);
 });
 
+test('a recorded result is used only while the issue text matches its snapshot', async () => {
+  const { SCENARIOS } = await import('../src/eval/scenarios.js');
+  const original = SCENARIOS['pipeline-cutover'][1].description;
+  SCENARIOS['pipeline-cutover'][1].description = `${original} Edited.`;
+  try {
+    const res = recordedAudit('pipeline-cutover');
+    assert.equal(res.coverage.complete, false);
+    assert.match(res.coverage.fallback[0].reason, /differs from the recorded snapshot/);
+  } finally {
+    SCENARIOS['pipeline-cutover'][1].description = original;
+  }
+  assert.equal(recordedAudit('pipeline-cutover').coverage.complete, true);
+});
+
 test('the recorded demo replays saved output and is labelled as recorded', () => {
   assert.ok(recordedScenarios().includes('pipeline-cutover'));
   const res = recordedAudit('pipeline-cutover');
   assert.deepEqual([res.mode, res.model, res.recordedOn], ['recorded-ai', 'claude-sonnet-5-5', '2026-12-18']);
   assert.ok(res.audit.claims.length > 0);
   assert.equal(recordedAudit('../x').ok, false);
+});
+
+test('provenance connections separate Jira links, key mentions and inferred matches', () => {
+  const byKey = {
+    'P-1': { key: 'P-1', summary: 'Capacity', description: 'Handles 8k.', links: [{ key: 'P-2' }] },
+    'P-2': { key: 'P-2', summary: 'Plan', description: 'Per P-3, handles 8k.', links: [] },
+    'P-3': { key: 'P-3', summary: 'Note', description: 'About 8k.', links: [] },
+    'P-4': { key: 'P-4', summary: 'Load test', description: 'Measured 6,500.', links: [] },
+  };
+  const ids = ['P-1', 'P-2', 'P-3', 'P-4'];
+  assert.deepEqual(connectionOf('P-1', ids, byKey), [{ kind: 'link', keys: ['P-2'] }]);
+  assert.deepEqual(connectionOf('P-2', ids, byKey), [{ kind: 'link', keys: ['P-1'] }, { kind: 'mention', keys: ['P-3'] }]);
+  assert.deepEqual(connectionOf('P-4', ids, byKey), [{ kind: 'inferred', keys: [] }]);
 });
