@@ -20,7 +20,7 @@ import {
  * @typedef {Object} Quantity
  * @property {number} value
  * @property {string} unit            users | ms | percent | records | checks | rps
- * @property {'min'|'max'} bound      'min' = at least, 'max' = at most
+ * @property {'min'|'max'|null} bound 'min' = at least, 'max' = at most, null = the text states no bound
  * @property {boolean} strict         true for "more than" / "under", false for "at least" / "at most"
  * @property {string} text            the matched text, e.g. "50k"
  *
@@ -80,7 +80,8 @@ export function validateClaim(c, issue) {
     need(Array.isArray(c.quantities), 'quantities must be an array');
     for (const q of c.quantities ?? []) {
       need(Number.isFinite(q.value) && UNITS.includes(q.unit), `quantity needs a numeric value and a unit in ${UNITS.join(', ')}`);
-      need(['min', 'max'].includes(q.bound) && typeof q.strict === 'boolean', 'quantity needs bound and strict');
+      need([null, 'min', 'max'].includes(q.bound) && typeof q.strict === 'boolean', 'quantity needs bound (min, max or null) and strict');
+      need(q.bound !== null || q.strict === false, 'an unbounded quantity cannot be strict');
     }
     if (c.about !== undefined) {
       const a = c.about ?? {};

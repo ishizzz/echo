@@ -100,7 +100,7 @@ test('ids, issue keys, references and labels come from us, not the model', () =>
   assert.equal(claims[0].id, 'XX-1#llm1');
   assert.equal(claims[0].issueKey, 'XX-1');
   assert.deepEqual(claims[0].refs, ['XX-9']);
-  assert.equal(claims[0].extractor, 'forge-llm:claude-sonnet-5-5:extract-v1');
+  assert.equal(claims[0].extractor, labelFor(MODEL));
 });
 
 test('an obeyed injection is flagged, and cannot set a verdict', () => {
@@ -152,4 +152,61 @@ test('about.subject lets paraphrases group where raw text overlap cannot', () =>
   assert.equal(auditIssues(issues).claims.length, 2);
   const withAbout = (i) => extractClaims(i).map((c) => ({ ...c, extractor: 'test', about: { subject: 'ingest service', metric: null, statistic: null, scope: null } }));
   assert.equal(auditIssues(issues, { extractor: withAbout }).claims.length, 1);
+});
+
+// extract-v2: a quantity carries a bound only when the quote states one.
+const qStatement = (quote, kind, q, extra = {}) => ({
+  field: 'summary',
+  quote,
+  kind,
+  polarity: 'affirmed',
+  quantities: [q],
+  certainty: { level: 'high', cue: null },
+  outcome: null,
+  about: { subject: 'ingest', metric: null, statistic: null, scope: null },
+  ...extra,
+});
+
+test('exact measurements keep a null bound; stated lower and upper bounds are preserved', () => {
+  const cases = [
+    ['Ingest p95 latency measured at 240 ms.', 'measurement', { number_text: '240', value: 240, unit: 'ms', bound: null, strict: false }],
+    ['Ingest sustains at least 5,000 records per second.', 'assertion', { number_text: '5,000', value: 5000, unit: 'records', bound: 'min', strict: false }],
+    ['Ingest handles more than 5,000 records per second.', 'assertion', { number_text: '5,000', value: 5000, unit: 'records', bound: 'min', strict: true }],
+    ['Ingest p95 latency stays under 300 ms.', 'assertion', { number_text: '300', value: 300, unit: 'ms', bound: 'max', strict: true }],
+    ['Ingest p95 latency is at most 300 ms.', 'assertion', { number_text: '300', value: 300, unit: 'ms', bound: 'max', strict: false }],
+    ['Ingest handles 2,000 records per second.', 'assertion', { number_text: '2,000', value: 2000, unit: 'records', bound: null, strict: false }],
+  ];
+  for (const [quote, kind, q] of cases) {
+    const { claims, rejected, warnings } = toClaims({ statements: [qStatement(quote, kind, q)] }, issue('XX-1', quote), labelFor(MODEL));
+    assert.equal(rejected.length, 0, quote);
+    assert.deepEqual([claims[0].quantities[0].bound, claims[0].quantities[0].strict], [q.bound, q.strict], quote);
+    assert.ok(!warnings.some((w) => /bound/.test(w.warning)), `${quote}: no bound warning for a faithful reading`);
+  }
+});
+
+test('an unbounded quantity marked strict is rejected', () => {
+  const quote = 'Ingest p95 latency measured at 240 ms.';
+  const bad = qStatement(quote, 'measurement', { number_text: '240', value: 240, unit: 'ms', bound: null, strict: true });
+  assert.equal(toClaims({ statements: [bad] }, issue('XX-1', quote), labelFor(MODEL)).rejected.length, 1);
+});
+
+test('the tool schema allows a null bound', () => {
+  const bound = CLAIM_TOOL.function.parameters.properties.statements.items.properties.quantities.items.properties.bound;
+  assert.ok(bound.enum.includes(null) && bound.enum.includes('min') && bound.enum.includes('max'));
+});
+
+test('a claim with no stated bound is still compared in its implied direction', () => {
+  const claim = issue('XX-1', 'Ingest handles 8,000 records per second.');
+  const reading = issue('XX-2', 'Ingest throughput measured at 6,500 records per second.');
+  reading.issueType = 'Bug';
+  claim.links = ['XX-2'];
+  const args = {
+    'XX-1': [qStatement(claim.summary, 'assertion', { number_text: '8,000', value: 8000, unit: 'records', bound: null, strict: false }, { about: { subject: 'ingest', metric: 'throughput', statistic: null, scope: null } })],
+    'XX-2': [qStatement(reading.summary, 'measurement', { number_text: '6,500', value: 6500, unit: 'records', bound: null, strict: false }, { about: { subject: 'ingest', metric: 'throughput', statistic: null, scope: null } })],
+  };
+  const run = { model: MODEL, promptVersion: 'extract-v2', issues: Object.fromEntries(Object.entries(args).map(([k, s]) => [k, { args: { statements: s } }])) };
+  const llm = auditIssues([claim, reading], { extractor: replayExtractor(run).extractor });
+  const rules = auditIssues([claim, reading]);
+  assert.equal(llm.claims[0].status, rules.claims[0].status);
+  assert.notEqual(llm.claims[0].status, 'supported');
 });

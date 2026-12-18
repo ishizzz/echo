@@ -125,6 +125,9 @@ export function tokens(text) {
 // Whether a bigger number is better for this unit in this sentence.
 const lowerIsBetter = (unit, sentence) => unit === 'ms' || (unit === 'percent' && BAD_PERCENT.test(sentence));
 
+// The direction a claim implies when it states a plain number: "handles 2,000 rps" means at least.
+export const impliedBound = (unit, sentence) => (lowerIsBetter(unit, sentence) ? 'max' : 'min');
+
 // Finds numbers that carry a unit, e.g. "50k concurrent users" -> { value: 50000, unit: 'users', bound: 'min', strict: false }.
 // bound: 'min' (at least) or 'max' (at most). strict: the limit itself does not count ("under", "more than").
 // An explicit comparison word wins; otherwise the unit decides, inclusive.

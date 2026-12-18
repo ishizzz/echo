@@ -31,6 +31,11 @@ issue ──► buildMessages (prompt.js) ──► chat() ──► tool argume
 | Model and rules disagree | Polarity, kind, unit and bound differences are counted as warnings in every run. |
 | Call fails | That issue falls back to the rule extractor. Each claim's `extractor` says which method produced it. |
 
+## Prompt versions
+
+- **extract-v1:** every quantity had to carry a `min` or `max` bound, so exact readings like "measured at 240 ms" came back as "at most 240 ms". The one v1 smoke test is kept in `data/eval/runs/smoke-202612182219/`, but `compare-runs` leaves it out of v2 results.
+- **extract-v2:** `bound` is `null` unless the sentence states a limit ("under", "at least", "more than", "up to"). An unbounded quantity can't be strict. A claim with no stated bound ("handles 2,000 rps") is still compared in its implied direction: at least for capacity, at most for latency. The rule extractor is unchanged, and so is its baseline.
+
 ## Paid-call safeguards (development only)
 
 Forge has no hard dollar cap. It only has usage emails at 50/75/90/100%, and an hourly Forge LLM quota of $1 per hour per app for apps that aren't paid. That quota limits the rate, not the total. So Echo enforces its own ceiling, and **the $5 maximum is not guaranteed by the platform**.

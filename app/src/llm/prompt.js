@@ -4,7 +4,8 @@
 // cannot set verdicts.
 import { TOOL_NAME } from './tool.js';
 
-export const PROMPT_VERSION = 'extract-v1';
+// v2: bound is null unless the sentence states a limit (v1 forced min or max on every number).
+export const PROMPT_VERSION = 'extract-v2';
 
 const SYSTEM = `You extract statements from one Jira issue for an evidence audit. Call ${TOOL_NAME} exactly once.
 
@@ -18,8 +19,10 @@ Rules:
   "214 of 214 passed"). "limitation" for what was explicitly not tested or run.
 - Skip sentences that state nothing checkable (task descriptions, greetings, instructions to the reader).
 - polarity "negated" when the sentence says something does not hold ("does not support 10k rps").
-- quantities: only numbers whose unit is in the list. bound "max" for limits like "under 200 ms" or "at most 1%",
-  "min" for "at least", "more than" or plain capacity numbers. strict only for "under", "below", "more than", "over".
+- quantities: only numbers whose unit is in the list. Set bound only when the sentence states a limit: "max" for
+  "under 200 ms", "at most 1%", "below", "up to"; "min" for "at least", "more than", "over". Otherwise bound is null,
+  including measured readings ("measured at 240 ms") and plain numbers ("handles 2,000 rps"). Never invent a limit.
+  strict is true only for "under", "below", "more than", "over", and false when bound is null.
 - outcome, for measurements only: "fail" for failures or defects found, "recovered" for failures that passed on retry
   or were flaky, "pass" for passing checks, otherwise null.
 - about.subject: the system or component the sentence is about, in plain words. Use null for metric, statistic or

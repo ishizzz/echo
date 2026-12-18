@@ -55,7 +55,7 @@ A hedged estimate ("should handle roughly 50k") is an `assertion` with `certaint
 |---|---|---|
 | `value` | number | `50k` becomes `50000`. |
 | `unit` | string | One of `users`, `ms`, `percent`, `records`, `checks`, `rps`. |
-| `bound` | `'min' \| 'max'` | `min` = at least this much, `max` = at most this much. |
+| `bound` | `'min' \| 'max' \| null` | `min` = at least, `max` = at most, `null` = no bound stated (exact readings, plain numbers). The rule extractor always picks a direction. |
 | `strict` | boolean | `true` when the limit itself does not count ("under 200 ms", "more than 5k"). |
 | `text` | string | The matched number as written. |
 

@@ -1,8 +1,10 @@
 // Compares repeated LLM runs with the rule baseline. Reports mean, min and max per model, never just the best run.
 // Usage: node scripts/compare-runs.mjs data/eval/runs/<runId> [...more run dirs]
+// Only runs made with the current prompt version are aggregated; older ones are listed as excluded.
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { evaluateAll } from './lib/run-eval.mjs';
+import { PROMPT_VERSION } from '../app/src/llm/prompt.js';
 
 const ratio = (n, d) => (d ? n / d : null);
 const ABSTAIN = ['unsupported', 'unverified', 'disputed', 'missing'];
@@ -52,9 +54,10 @@ export function summarize(results) {
   return out;
 }
 
-const modelOf = (dir) => {
+const runInfo = (dir) => {
   const file = readdirSync(dir).find((f) => f.endsWith('.json'));
-  return JSON.parse(readFileSync(resolve(dir, file), 'utf8')).model;
+  const { model, promptVersion } = JSON.parse(readFileSync(resolve(dir, file), 'utf8'));
+  return { model, promptVersion };
 };
 
 const COUNT = /tokens|fallback|injection: (quoted|relabeled|added)|latency/;
@@ -73,11 +76,17 @@ const stat = (m, runs) => {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const groups = { 'rules (v3 baseline)': [summarize(evaluateAll())] };
-  for (const dir of process.argv.slice(2)) (groups[modelOf(dir)] ??= []).push(summarize(evaluateAll({ runsDir: dir })));
+  const excluded = [];
+  for (const dir of process.argv.slice(2)) {
+    const { model, promptVersion } = runInfo(dir);
+    if (promptVersion !== PROMPT_VERSION) excluded.push(`${dir} (${promptVersion})`);
+    else (groups[`${model} ${promptVersion}`] ??= []).push(summarize(evaluateAll({ runsDir: dir })));
+  }
   const metrics = [...new Set(Object.values(groups).flatMap((runs) => runs.flatMap(Object.keys)))];
   const heads = Object.entries(groups).map(([g, runs]) => `${g} (${runs.length} run${runs.length > 1 ? 's' : ''})`);
   console.log(`| metric | ${heads.join(' | ')} |`);
   console.log(`|---|${heads.map(() => '---').join('|')}|`);
   for (const m of metrics) console.log(`| ${m} | ${Object.values(groups).map((runs) => stat(m, runs)).join(' | ')} |`);
   console.log('\nCells show mean (min–max) across runs. Quality metrics exclude the injection scenario.');
+  if (excluded.length) console.log(`Excluded, older prompt version: ${excluded.join(', ')}`);
 }

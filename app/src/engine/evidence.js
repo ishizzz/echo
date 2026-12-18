@@ -1,5 +1,5 @@
 // Stage 4: compare what was claimed with what was measured.
-import { tokens } from './text.js';
+import { impliedBound, tokens } from './text.js';
 
 const fmt = (n) => n.toLocaleString('en-US');
 
@@ -8,7 +8,9 @@ const fmt = (n) => n.toLocaleString('en-US');
 function claimedQuantities(assertions) {
   const out = {};
   for (const a of assertions) {
-    for (const q of a.quantities) {
+    for (const raw of a.quantities) {
+      // A plain number in a claim ("handles 2,000 rps") is compared in its implied direction.
+      const q = raw.bound ? raw : { ...raw, bound: impliedBound(raw.unit, a.text) };
       const id = `${q.unit}:${q.bound}`;
       const prev = out[id];
       const tighter = q.bound === 'min' ? q.value > prev?.value : q.value < prev?.value;

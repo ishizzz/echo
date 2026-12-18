@@ -13,8 +13,12 @@ const quantity = {
     number_text: { type: 'string', description: 'The number exactly as written in the quote, e.g. "50k" or "1,204,331".' },
     value: { type: 'number', description: 'Its numeric value, e.g. 50000.' },
     unit: { type: 'string', enum: UNITS },
-    bound: { type: 'string', enum: ['min', 'max'], description: 'min = at least this much is claimed; max = at most this much.' },
-    strict: { type: 'boolean', description: 'true if the limit itself does not count ("under", "more than").' },
+    bound: {
+      type: ['string', 'null'],
+      enum: ['min', 'max', null],
+      description: 'Only if the quote states a limit: min for "at least"/"more than", max for "under"/"at most". null for exact values and readings.',
+    },
+    strict: { type: 'boolean', description: 'true only for "under", "below", "more than", "over". false when bound is null.' },
   },
 };
 

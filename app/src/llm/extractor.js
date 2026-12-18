@@ -58,7 +58,8 @@ export function crossCheck(claim) {
     const r = quantities(t).find((x) => x.value === q.value);
     if (!r) continue;
     if (r.unit !== q.unit) notes.push(`unit ${q.unit} differs from rules (${r.unit})`);
-    else if (r.bound !== q.bound || r.strict !== q.strict) notes.push(`bound for ${q.text} differs from rules`);
+    // Rules always pick a direction; the model leaves it null when the text states none.
+    else if (q.bound !== null && (r.bound !== q.bound || r.strict !== q.strict)) notes.push(`bound for ${q.text} differs from rules`);
   }
   return notes;
 }
