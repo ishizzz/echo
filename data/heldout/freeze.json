@@ -1,0 +1,18 @@
+{
+ "tag": "freeze-sonnet-hybrid-v1",
+ "commit": "8891236",
+ "model": "claude-sonnet-5-5",
+ "files": {
+  "app/src/engine/claim.js": "167b68911be2ece941c9f1bdd7d8af0dd62cfad65e2bd7f2e6237820c9772d96",
+  "app/src/engine/evidence.js": "608b83aeaf2bcdee4f923b33ed084d3a70901b157db6a090cf41a546f35d6877",
+  "app/src/engine/extract.js": "d48faf25e1973ed8635c75496c878d021db60f2d3016ee39f177015578391205",
+  "app/src/engine/index.js": "1036c6cf185a5071089a090fb87e2321e96567cdc9bee37c9d15f1e11cea26b4",
+  "app/src/engine/match.js": "30b114d33db313f0eb73a0dcbe7b6e4b908b4e2ef65e376fe1086a6e940d5c1d",
+  "app/src/engine/provenance.js": "be7e348d028ad673ba25b3141ec8d30434ac949273d8630927b8a760ab5ef33d",
+  "app/src/engine/text.js": "edfa0ab29cff31fe643735488e9bd1c4f004951315130448e75871624feef8dc",
+  "app/src/llm/extractor.js": "a2bd38a3a4de79036ae48094cb404a16f6a0da2c8103d1f020ef4036432542d0",
+  "app/src/llm/hybrid.js": "93a6debe32ad3728aaf067d009258a1f092a4b0479ed9b3e15737af196c33ba5",
+  "app/src/llm/prompt.js": "7f9f38f54e56074ff7bd9167a0772f816df0b881c47f8881ab40ac22fb8f4e82",
+  "app/src/llm/tool.js": "90dfa33311e67a2df5c89a2e4403356be2e36496b1069b11ed3aabd883af6557"
+ }
+}
