@@ -27,7 +27,11 @@ const DevEvaluation = ({ status: initial }) => {
     setBusy(true);
     setStopped(null);
     try {
+      let last = 0;
       for (const job of jobs) {
+        // At most 15 calls a minute, under the server's limit of 20, so no issue is lost to a rate refusal.
+        await new Promise((r) => setTimeout(r, Math.max(0, last + 4000 - Date.now())));
+        last = Date.now();
         const res = await invoke('llmEvalCall', job);
         if (!res.ok) {
           setStopped(`${res.reason} Falling back to the rule engine.`);
