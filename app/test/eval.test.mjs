@@ -387,3 +387,21 @@ test('a held-out call refused by the rate limit is resumed later without paying 
   assert.equal(resumed.ok, true);
   assert.equal(f.count(), 21);
 });
+
+test('interrupted or ambiguous held-out attempts are never sent again on resume', async () => {
+  const store = await ready();
+  const f = fakeChat();
+  const [a, b, c] = [0, 1, 2].map((i) => hjob(i));
+  // a: the call threw, so billing is unknown. b: the function died after claiming, before saving anything.
+  await runEvalCall(a, deps(store, { env: HENV, chat: async () => { throw new Error('socket hang up'); } }));
+  const label = (j) => `heldout-p1:${SONNET}:${j.scenario}:${j.key}`;
+  await store.set(`llm-eval-attempt:${label(b)}`, { at: 1 });
+  const st = await heldoutState({ env: HENV, context: CONTEXT, store });
+  const state = (j) => st.issues[`${j.scenario}/${j.key}`];
+  assert.deepEqual([state(a), state(b), state(c)], ['failed', 'attempted, outcome not saved', 'pending']);
+  // The resume button sends only pending issues; a direct request for the others is refused before any call.
+  for (const j of [a, b]) assert.match((await runEvalCall(j, deps(store, { env: HENV, chat: f.chat }))).reason, /Already attempted/);
+  assert.equal(f.count(), 0);
+  // The thrown call keeps its full worst-case reservation charged on both ledgers.
+  assert.ok(st.cap.totalUsd > 0.02, String(st.cap.totalUsd));
+});

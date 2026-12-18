@@ -30,3 +30,14 @@ test('missing model results are never filled in with rule output', () => {
   assert.equal(res['sonnet-hybrid'].verdict.correct, 0);
   assert.ok(res.rules.extraction.tp > 0);
 });
+
+test('partial coverage is counted and lowers recall instead of being hidden', () => {
+  const some = Object.fromEntries(Object.entries(saved.issues).slice(0, 3));
+  const full = scoreSet([project], { model: saved.model, promptVersion: saved.promptVersion, scenarios: { 'release-readiness': saved.issues } });
+  const part = scoreSet([project], { model: saved.model, promptVersion: saved.promptVersion, scenarios: { 'release-readiness': some } });
+  assert.equal(part.sonnet.coverage.covered, Object.values(some).filter((e) => e.args).length);
+  assert.ok(part.sonnet.coverage.covered < full.sonnet.coverage.covered);
+  const recall = (r) => r.extraction.tp / (r.extraction.tp + r.extraction.fn);
+  assert.ok(recall(part['sonnet-hybrid']) < recall(full['sonnet-hybrid']));
+  assert.equal(part['sonnet-hybrid'].extraction.tp + part['sonnet-hybrid'].extraction.fn, full['sonnet-hybrid'].extraction.tp + full['sonnet-hybrid'].extraction.fn, 'same gold denominator');
+});
