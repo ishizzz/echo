@@ -8,7 +8,8 @@ import { evalStatus, heldoutState, initBudget, killSwitch, runEvalCall } from '.
 import { selfTest } from '../eval/selftest.js';
 import { Queue } from '@forge/events';
 import { QUEUE, aiAuditResult, jobStatus, liveGate, planAudit, startAudit } from '../ai/audit.js';
-import { recordedAudit, recordedScenarios } from '../ai/recorded.js';
+import { recordedAudit, recordedScenarioList } from '../ai/recorded.js';
+import { buildView } from '../view/model.js';
 import { annotateConnections } from '../ai/relations.js';
 import { killed } from '../eval/budget.js';
 
@@ -30,11 +31,12 @@ export function toErrorResult(e) {
   return { ok: false, error: { status, message } };
 }
 
-// Mock demo. Kept separate from live data on purpose.
-resolver.define('runAudit', () => ({
-  ...MOCK_AUDIT,
-  completedAt: new Date().toISOString(),
-}));
+// Developer tools (mock audit, LLM evaluation) are for the allowed account only, checked on every call.
+const isDeveloper = (context) => process.env.ECHO_LLM_EVAL === 'on' && Boolean(context?.accountId) && process.env.ECHO_LLM_EVAL_ACCOUNT === context.accountId;
+resolver.define('devAccess', ({ context }) => ({ allowed: isDeveloper(context) }));
+
+// Mock demo, developer only. Kept separate from live data on purpose.
+resolver.define('runAudit', ({ context }) => (isDeveloper(context) ? { ...MOCK_AUDIT, completedAt: new Date().toISOString() } : { ok: false, reason: 'Developer tools are not available for this account.' }));
 
 resolver.define('getProjects', async () => {
   try {
@@ -68,7 +70,8 @@ resolver.define('auditProject', async ({ payload }) => {
   const scope = String(payload?.projectName ?? 'Selected project').slice(0, 100);
   try {
     const { issues, truncated } = await listProjectIssues(projectId);
-    return { ok: true, truncated, audit: annotateConnections(auditIssues(issues, { scope }), issues) };
+    const audit = annotateConnections(auditIssues(issues, { scope }), issues);
+    return { ok: true, mode: 'rules', truncated, audit, view: buildView(audit, issues) };
   } catch (e) {
     return toErrorResult(e);
   }
@@ -126,7 +129,7 @@ resolver.define('aiAuditResult', ({ payload, context }) =>
 );
 
 // Recorded AI demo: open to everyone, no model calls.
-resolver.define('recordedScenarios', () => recordedScenarios());
+resolver.define('recordedScenarios', () => recordedScenarioList());
 resolver.define('recordedAudit', ({ payload }) => recordedAudit(String(payload?.scenario ?? '')));
 
 export const handler = resolver.getDefinitions();

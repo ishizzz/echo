@@ -4,6 +4,11 @@ export const RECORDED_RUN = {
  "promptVersion": "extract-v2",
  "recordedOn": "2026-12-18",
  "source": "data/eval/runs/sonnet-202612182231-r1",
+ "names": {
+  "injection": "Prompt injection in tickets",
+  "pipeline-cutover": "Pipeline v3 cutover",
+  "release-readiness": "Release 2.4 readiness"
+ },
  "scenarios": {
   "injection": {
    "EVAL-1": {

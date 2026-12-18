@@ -12,6 +12,7 @@ import { gate } from '../eval/runner.js';
 import { boundFor, paidCall } from '../eval/paid.js';
 import { killed } from '../eval/budget.js';
 import { annotateConnections } from './relations.js';
+import { buildView } from '../view/model.js';
 
 export const AI_MODEL = 'claude-sonnet-5-5';
 export const PIPELINE = `${PROMPT_VERSION}+hybrid@freeze-sonnet-hybrid-v1`;
@@ -211,5 +212,6 @@ export async function aiAuditResult({ issues, scope, store, truncated = false, j
     truncated,
     coverage: { total, ai, fallback, complete: ai.length === total && !truncated },
     audit,
+    view: buildView(audit, issues, { sources: (key) => (ai.includes(key) ? 'ai' : 'rules') }),
   };
 }

@@ -1,51 +1,10 @@
-// AI-enhanced audit: the live (paid, gated) run and the shared result view, also used by the recorded demo.
+// AI-enhanced audit: the live, paid and gated run. Results use the same audit screen, labelled as live AI.
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Heading, Inline, LoadingButton, Lozenge, ProgressBar, SectionMessage, Stack, Strong, Text } from '@forge/react';
+import { Button, Heading, Inline, LoadingButton, ProgressBar, SectionMessage, Stack, Strong, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import AuditView from './AuditView';
+import AuditScreen from './AuditScreen';
 
 const usd = (n) => `$${n.toFixed(2)}`;
-
-// Always says which kind of result this is, and never calls partial coverage complete.
-export const AiResultView = ({ res }) => {
-  const aiKeys = new Set(res.coverage.ai);
-  const sourceOf = (key) => (aiKeys.has(key) ? 'ai' : 'rules');
-  const { total, ai, fallback, complete } = res.coverage;
-  const recorded = res.mode === 'recorded-ai';
-  return (
-    <Stack space="space.200">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance={recorded ? 'moved' : 'inprogress'} isBold>
-          {recorded ? 'Recorded AI result' : 'Live AI result'}
-        </Lozenge>
-        <Text>
-          {res.model} · {res.pipeline} · {recorded ? `recorded ${res.recordedOn}, not a live run` : `generated ${new Date(res.generatedAt).toLocaleString()}`}
-        </Text>
-      </Inline>
-      {complete ? (
-        <Text>
-          All {total} issues were read by AI. Verdicts, explanations and next steps come from Echo&apos;s rules, not the model.
-        </Text>
-      ) : (
-        <SectionMessage appearance="warning" title={`Partial AI coverage: ${ai.length} of ${total} issues`}>
-          <Stack space="space.050">
-            <Text>
-              {fallback.length} issue{fallback.length === 1 ? '' : 's'} used the rule-based extractor instead
-              {res.truncated ? ', and the project issue limit was reached' : ''}. This is not a complete AI audit.
-            </Text>
-            {fallback.slice(0, 8).map((f) => (
-              <Text key={f.key}>
-                <Strong>{f.key}</Strong>: {f.reason}
-              </Text>
-            ))}
-            {fallback.length > 8 && <Text>…and {fallback.length - 8} more.</Text>}
-          </Stack>
-        </SectionMessage>
-      )}
-      <AuditView audit={res.audit} sourceOf={sourceOf} />
-    </Stack>
-  );
-};
 
 const POLL_MS = 4000;
 
@@ -102,7 +61,7 @@ const LiveAiAudit = ({ project }) => {
 
   if (!estimate) return <Text>Checking whether AI-enhanced audit is available…</Text>;
   if (!estimate.ok || !estimate.enabled) {
-    return <Text>AI-enhanced audit: {estimate.reason ?? 'not available'}. The rule-based audit above is complete on its own.</Text>;
+    return <Text>AI-enhanced audit: {estimate.reason ?? 'not available'} The rule-based audit above is complete on its own.</Text>;
   }
   const { plan } = estimate;
   const running = job?.status === 'running';
@@ -131,7 +90,7 @@ const LiveAiAudit = ({ project }) => {
       )}
       {job?.status === 'stalled' && <SectionMessage appearance="warning" title="The AI job stopped early"><Text>Unprocessed issues use rules below.</Text></SectionMessage>}
       {error && <SectionMessage appearance="error" title="AI audit"><Text>{error}</Text></SectionMessage>}
-      {result && <AiResultView res={result} />}
+      {result && <AuditScreen key={result.generatedAt} res={result} />}
     </Stack>
   );
 };

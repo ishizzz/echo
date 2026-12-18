@@ -60,6 +60,7 @@ Results: `data/eval/results/v2-r1-hybrid.md`. The Dedup evidence-matching change
 
 - **Grouping recall.** Similarity thresholds (0.45 strong, 0.2 weak) were tuned on the rule extractor. With the richer Sonnet output, IDF weights shift, so some true paraphrases score just under 0.2 and stay ungrouped (62% end-to-end recall on development data). Not tuned further, to avoid fitting the development set.
 - **Linked failures with different wording.** A linked bug ("312 duplicate records… after EVAL-12") isn't treated as evidence against a claim ("dedup job completes without errors") when they share no subject words, so the claim shows as unsupported instead of contradicted. A planned change would let explicit links and key references establish relevance, but never contradiction on their own.
+- **Engine display text (frozen).** The engine's evidence step quotes the first measurement and first limitation in an evidence issue, not the one that decided the verdict. Its independence note ignores disputing issues ("Single source…" on a disputed claim). Verdicts are unaffected. The UI's display model (`app/src/view/model.js`) works around both: it shows the deciding measurement only when the engine names it or exactly one sentence fits, and otherwise says it can't be identified. To fix in the engine after the held-out evaluation.
 - **Units.** Only users, ms, percent, records, checks and rps are understood. Numbers in other units (rows, minutes, GB) are ignored.
 
 ## Paid-call safeguards (development only)

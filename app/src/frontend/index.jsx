@@ -1,48 +1,33 @@
-import React, { useEffect, useState } from "react";
-import ForgeReconciler, {
-  Box,
-  Heading,
-  Stack,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-  Text,
-} from "@forge/react";
-import { invoke } from "@forge/bridge";
-import MockAudit from "./MockAudit";
-import LiveIssues from "./LiveIssues";
-import DevEvaluation from "./DevEvaluation";
-import RecordedDemo from "./RecordedDemo";
-import { panelStyle } from "./styles";
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, { Box, Heading, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
+import { invoke } from '@forge/bridge';
+import LiveIssues from './LiveIssues';
+import RecordedDemo from './RecordedDemo';
+import Developer from './Developer';
+import { panelStyle } from './styles';
 
 const App = () => {
-  // The dev tab appears only for the allowed account. The server enforces every gate on each call.
-  const [evalStatus, setEvalStatus] = useState(null);
+  // The Developer tab is shown only to the allowed account; every developer resolver checks again on the server.
+  const [dev, setDev] = useState(false);
   useEffect(() => {
-    invoke("llmEvalStatus").then(setEvalStatus, () => setEvalStatus(null));
+    invoke('devAccess').then((r) => setDev(Boolean(r?.allowed)), () => setDev(false));
   }, []);
-  const showEval = evalStatus?.enabled && evalStatus.accountOk;
 
   return (
     <Stack space="space.200">
-      <Stack space="space.100">
+      <Stack space="space.050">
         <Heading size="large">Echo</Heading>
-        <Text>
-          Detect when repeated assumptions are mistaken for verified facts.
-        </Text>
+        <Text>Finds claims in Jira that sound certain but were never measured, and shows where they came from.</Text>
       </Stack>
-
       <Tabs id="echo-modes">
         <TabList>
-          <Tab>Demo audit (mock)</Tab>
-          <Tab>Recorded AI demo</Tab>
-          <Tab>Live Jira data</Tab>
-          {showEval && <Tab>LLM evaluation (dev)</Tab>}
+          <Tab>Live audit</Tab>
+          <Tab>Explore demo</Tab>
+          {dev && <Tab>Developer</Tab>}
         </TabList>
         <TabPanel>
           <Box xcss={panelStyle}>
-            <MockAudit />
+            <LiveIssues />
           </Box>
         </TabPanel>
         <TabPanel>
@@ -50,25 +35,14 @@ const App = () => {
             <RecordedDemo />
           </Box>
         </TabPanel>
-        <TabPanel>
-          <Box xcss={panelStyle}>
-            <LiveIssues />
-          </Box>
-        </TabPanel>
-        {showEval && (
+        {dev && (
           <TabPanel>
             <Box xcss={panelStyle}>
-              <DevEvaluation status={evalStatus} />
+              <Developer />
             </Box>
           </TabPanel>
         )}
       </Tabs>
-      {evalStatus?.enabled && !evalStatus.accountOk && (
-        <Text>
-          LLM evaluation is enabled here, but not for this account (
-          {evalStatus.accountId}).
-        </Text>
-      )}
     </Stack>
   );
 };
@@ -76,5 +50,5 @@ const App = () => {
 ForgeReconciler.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>,
+  </React.StrictMode>
 );
