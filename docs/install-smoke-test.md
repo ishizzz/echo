@@ -46,3 +46,28 @@ A manual end-to-end run of the Larkspur demo workspace in a real Jira project on
 - Certainty escalation was shown, and the validation task was generated.
 - After LARK-31 was added, a re-audit changed the 50,000-user capacity claim from Not verified to Supported, decided by LARK-31's 55,000-user measurement.
 - The selected finding stayed open, and the filter switched to All. Earlier evidence was kept, unrelated evidence stayed excluded, and the validation task was removed.
+
+# Production 2.1.0 installation regression test
+
+A manual check of the final production build on the same separate site and account as the first smoke test. It is a smoke test, not an accuracy benchmark.
+
+- **Date:** 2026-12-19
+- **Build:** production 2.1.0 (commit 1f81437), updated automatically from 2.0.0 with no new permissions
+
+## Verified
+
+- The app updated to 2.1.0. Only the Live audit and Explore demo tabs appear; the Developer tab is hidden. The first-run guidance and its demo button work.
+- **Recorded demo:** Release readiness opens by default with the short synthetic-data banner and the recorded-result label. Sample keys are not links, and there is no Re-audit. The 50,000-user claim is Not verified, with the comparison bars and expandable details.
+- **Live audit:**
+  - The header shows the Rule-based label, the coverage line and the compact AI-off line, with Re-audit replacing Run audit.
+  - KAN-4 (5,000 users) is Supported, decided by KAN-6, with KAN-5 as earlier evidence and the claim-scoped wording.
+  - Jira keys open in a new tab and Echo keeps its state.
+- **Resolution loop:**
+  - New KAN-7 claims 1,200 requests per second and KAN-8 measured 800, so the claim is Not verified.
+  - The next step, the "Open KAN-7" action (new tab) and the read-only validation draft are correct.
+  - KAN-9 was added, unlinked, at 1,500 per second. After a re-audit the claim is Supported, decided by KAN-9, with KAN-8 kept as earlier evidence. The draft and action are removed, and the counts moved from 13 to 12 needing attention and from 1 to 2 supported.
+- **Read-only:** the KAN issues' history shows no changes by Echo. Permissions are read Jira work and app storage only.
+
+## Not verified in this run
+
+- Automatic filter switching and selection preservation after a verdict change: the tester changed the filter by hand. Both were verified in development 4.18.0 and later.
