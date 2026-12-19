@@ -243,3 +243,70 @@ test('genuine failures remain failures', () => {
   assert.equal(loadTest(CAPACITY, 'Cluster load test at 60,000 concurrent users: 37 errors during the run.').status, 'contradicted');
   assert.equal(loadTest(CAPACITY, 'Cluster load test failed: error rate 12% at 60,000 concurrent users.').status, 'contradicted');
 });
+
+// Which system a measurement is about: the unit phrase is not a subject.
+const PLATFORM = 'The platform supports at least 50,000 concurrent users.';
+const withEvidence = (...evidence) => claimOf([issue('PC-1', 'Platform capacity', PLATFORM), ...evidence], /50,000/);
+
+test('a marketing website tested at 80,000 users is not evidence for platform capacity', () => {
+  const c = withEvidence(
+    issue('MK-1', 'Marketing site launch-day load test', 'Marketing site (static pages on the CDN) load test before the announcement.\nPeak load: 80,000 concurrent users. p95 latency 95 ms.')
+  );
+  assert.notEqual(c.status, 'supported');
+  assert.match(c.considered.find((x) => x.key === 'MK-1').reason, /test of something else.*Marketing site/);
+});
+
+test('a platform test whose measured sentence omits the subject is attributed from its test description', () => {
+  const c = withEvidence(issue('PT-1', 'Load test results LT-7', 'Platform load test LT-7 on the perf environment, 12 nodes, 45 minutes.\nPeak load: 60,000 concurrent users. Error rate 0.2%.'));
+  assert.equal(c.status, 'supported');
+  assert.match(c.basis.find((b) => b.decides).reason, /platform.*from the test description/);
+});
+
+test('an issue that tests several systems does not attribute an unlabeled measurement to any of them', () => {
+  const c = withEvidence(issue('MS-1', 'Load tests: platform and search', 'Platform and search load tests ran together on staging.\nPeak load: 60,000 concurrent users.'));
+  assert.notEqual(c.status, 'supported');
+  assert.match(c.considered.find((x) => x.key === 'MS-1').reason, /unclear which system/);
+});
+
+test('a measurement that names its own subject is attributed to it, not to the issue title', () => {
+  const c = withEvidence(issue('OT-1', 'Platform performance review', 'Search service load test results.\nSearch service peak load: 60,000 concurrent users.'));
+  assert.notEqual(c.status, 'supported');
+  assert.match(c.considered.find((x) => x.key === 'OT-1').reason, /different subject/);
+});
+
+test('an explicit exclusion overrides any inferred match', () => {
+  const c = withEvidence(
+    issue('EX-1', 'Platform launch load test', 'Load test of the launch traffic path.\nPeak load: 80,000 concurrent users.\nThe application platform was not part of this test.')
+  );
+  assert.notEqual(c.status, 'supported');
+  assert.match(c.considered.find((x) => x.key === 'EX-1').reason, /was not part of the test/);
+});
+
+test('an explicit Jira link does not make an unrelated measurement evidence', () => {
+  const c = withEvidence(
+    issue('LK-1', 'Marketing site load test', 'Marketing site load test on the CDN.\nPeak load: 80,000 concurrent users.', { links: [{ type: 'Relates', direction: 'outward', key: 'PC-1' }] })
+  );
+  assert.notEqual(c.status, 'supported');
+});
+
+test('genuine platform evidence stays supported, including next to an irrelevant test', () => {
+  const c = withEvidence(
+    issue('MK-2', 'Marketing site load test', 'Marketing site load test on the CDN.\nPeak load: 80,000 concurrent users.'),
+    issue('PT-2', 'Platform load test results', 'Platform load test on a 12-node cluster: 55,000 concurrent users held for 45 minutes, error rate 0.3%.')
+  );
+  assert.equal(c.status, 'supported');
+  assert.equal(c.basis.find((b) => b.decides).key, 'PT-2');
+});
+
+test('Larkspur Release 2.4: not verified at 30,000 users, supported after the 55,000-user validation run', async () => {
+  const { demoAudit } = await import('../../scripts/demo-audit.mjs');
+  const find = (r) => r.audit.claims.find((x) => /Platform scales to 50,000/.test(x.text));
+  const before = find(demoAudit());
+  assert.equal(before.status, 'unverified');
+  assert.equal(before.basis.find((b) => b.decides).value, 30000);
+  assert.match(before.considered.find((x) => x.key === 'LARK-6').reason, /not part of the test/);
+  const after = find(demoAudit({ followup: true }));
+  assert.equal(after.status, 'supported');
+  assert.equal(after.basis.find((b) => b.decides).key, 'LARK-31');
+  assert.equal(after.basis.find((b) => b.decides).value, 55000);
+});

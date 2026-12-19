@@ -62,21 +62,25 @@ node scripts/import-sample.mjs --project LARK --dataset data/demo/release-2.4.js
 2. **Add the follow-up evidence.** Create one Task in LARK using the summary and description from `release-2.4-followup.txt`, and link it as "relates to" LARK-30. Or run the script with `--followup --apply`.
 3. **Run the audit again.** Echo recomputes the verdict from the new evidence.
 
-See "Current audit results" below. In this dataset, step 1 does not yet behave as described.
+Step 2 adds evidence only. Nothing in the dataset or engine is switched for the demo.
 
 ## Current audit results (rule-based engine, as committed)
 
-From `node scripts/demo-audit.mjs`. These are the actual engine outputs, not edited.
+From `node scripts/demo-audit.mjs`. These are the actual engine outputs, not edited. The dataset is an exposed development scenario, not an independent evaluation: it was used to find and fix the attribution defect below.
+
+**Initial import:** 30 issues, 9 claims, 8 need attention, 1 supported.
 
 | Claim | Verdict | Expected | Note |
 |---|---|---|---|
-| All 1,200,000 historical invoices migrated with zero discrepancies (LARK-7) | Contradicted | Contradicted | Correct. LARK-9 reconciliation found 15,780 mismatches |
-| Permissions v2 is fully backward compatible (LARK-14) | Disputed | Disputed | Correct. The security review in LARK-15 disagrees |
-| SSO verified for Okta, Azure AD and Google Workspace (LARK-30) | Supported | Supported | Correct. LARK-12: 36 of 36 checks passed |
-| Warehouse data is complete (LARK-16) | Unsupported | Unsupported | Correct. Nothing measures it |
-| Platform scales to 50,000 concurrent users (LARK-3, 23, 30) | **Supported** | Not verified | **Wrong.** It counts the marketing-site test in LARK-6 (80,000 users on static pages) as evidence |
-| Capacity estimate "roughly 50,000" (LARK-2) | Supported | Not verified | **Wrong**, for the same reason. It is also not grouped with the chain it starts |
-| "The new dashboard loads in under 2 seconds" (LARK-18) | not found | Contradicted (LCP 2.8 s in LARK-19) | The rule extractor doesn't recognize this sentence as a claim |
+| All 1,200,000 historical invoices migrated with zero discrepancies (LARK-7) | Contradicted | Contradicted | LARK-9 reconciliation found 15,780 mismatches |
+| Permissions v2 is fully backward compatible (LARK-14) | Disputed | Disputed | The security review in LARK-15 disagrees |
+| SSO verified for Okta, Azure AD and Google Workspace (LARK-30) | Supported | Supported | LARK-12: 36 of 36 checks passed |
+| Warehouse data is complete (LARK-16) | Unsupported | Unsupported | Nothing measures it |
+| Platform scales to 50,000 concurrent users (LARK-3, 23, 30) | Not verified | Not verified | Decided by LARK-5 (30,000). LARK-6 (marketing site, 80,000) is rejected: its report says the application was not part of the test |
+| Capacity estimate "roughly 50,000" (LARK-2) | Not verified | Not verified, in the same chain | Correct verdict, but listed as a separate claim (see limitations) |
+| "The new dashboard loads in under 2 seconds" (LARK-18) | not found | Contradicted (LCP 2.8 s in LARK-19) | The rule extractor misses this sentence |
 | 3 ordinary sentences (LARK-27, 28, 29) | Unsupported | not a claim | Rule-extractor false positives |
+
+**After the follow-up report (LARK-31):** 31 issues, 9 claims, 6 need attention, 3 supported. The platform claim and the estimate are both Supported: "LARK-31 measured 55,000 users, meeting at least 50,000 users." Every other verdict is unchanged.
 
 See `docs/known-limitations.md`.

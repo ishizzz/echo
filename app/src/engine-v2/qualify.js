@@ -2,6 +2,7 @@
 // Explicit incompatibilities (subject, metric, statistic, scope, polarity, denominator) always win over
 // citations and similarity, which are only how the candidate was found.
 import { profile, tokens } from '../engine/text.js';
+import { MEASURE_WORDS } from './attribution.js';
 
 // Which metric words can describe a number in each unit (as in v1).
 const METRIC_UNITS = {
@@ -55,22 +56,33 @@ export function claimProfile(assertions) {
 export function qualify(claim, candidate) {
   const s = candidate.statement;
   const p = s.profile;
-  const shared = candidate.shared;
   const cites = s.refs.some((r) => claim.keys.has(r));
+  // What the statement is about (attribution.js): its own subject, else its test's, else its issue's.
+  // A unit or measure word ("concurrent users") is never enough to tie two statements together.
+  const a = s.attribution ?? { subject: p.subject, source: 'statement', ambiguous: false, excluded: new Set() };
+  const subject = a.subject;
+  const claimSubject = [...claim.subject].filter((t) => !MEASURE_WORDS.has(t));
+  const shared = claimSubject.filter((t) => subject.has(t));
+  const from = a.source === 'statement' ? '' : ` (from the ${a.source})`;
 
   // Explicit incompatibilities first. Citations and similarity cannot override these.
   if (s.polarity === 'negated' && !claim.negative) return { ok: false, reason: 'states the opposite (polarity)' };
-  if (p.subject.size && claim.subject.size && !shared.length) return { ok: false, reason: 'about a different subject' };
+  // An explicit exclusion overrides any inferred match: "the application platform was not part of this test".
+  const excluded = claimSubject.filter((t) => a.excluded?.has(t));
+  if (excluded.length) return { ok: false, reason: `its test report says ${excluded.join(', ')} was not part of the test: "${a.exclusion}"` };
+  if (subject.size && claimSubject.length && !shared.length) {
+    return { ok: false, reason: a.source === 'statement' ? 'about a different subject' : `measured in a test of something else${from}: "${a.text}"` };
+  }
   // The thing each sentence leads with must match: "Search API latency" is not about "Checkout API latency",
   // even though both mention the API.
-  const head = [...p.subject][0];
-  if (head && claim.subject.size && !claim.subject.has(head) && !claim.heads.some((h) => p.subject.has(h))) {
-    return { ok: false, reason: `about ${head}, not ${claim.heads.join(' or ')}` };
+  const head = [...subject][0];
+  if (head && claimSubject.length && !claim.subject.has(head) && !claim.heads.some((h) => subject.has(h))) {
+    return { ok: false, reason: `about ${head}, not ${claim.heads.join(' or ')}${from}` };
   }
   if (clash(claim.stats, p.stats)) return { ok: false, reason: `different statistic (${p.stats.join(', ')} vs ${claim.stats.join(', ')})` };
   // A different scope is related evidence that cannot verify the claim: kept, so the claim reads unverified.
   if (clash(claim.scopes, p.scopes)) {
-    const tied = shared.length || (p.subject.size === 0 && candidate.linked);
+    const tied = shared.length || (subject.size === 0 && !a.ambiguous && candidate.linked);
     return { ok: false, outOfScope: Boolean(tied), reason: `measured in ${p.scopes.join(', ')}, but the claim is about ${claim.scopes.join(', ')}` };
   }
   if (clash(claim.denoms, denoms(s.text))) return { ok: false, reason: `different denominator (${denoms(s.text).join(', ')} vs ${claim.denoms.join(', ')})` };
@@ -84,13 +96,14 @@ export function qualify(claim, candidate) {
     return { ok: false, reason: 'does not test the negative claim specifically' };
   }
 
-  const subjectReason = shared.length ? `subject: ${shared.join(', ')}` : 'no subject of its own, but cites or links the claim';
+  const subjectReason = shared.length ? `subject: ${shared.join(', ')}${from}` : 'no subject of its own, but cites or links the claim';
   // A number in a unit the claim uses, with no metric clash for that unit.
   const sameUnit = s.quantities.filter((q) => claim.units.includes(q.unit));
   if (sameUnit.length) {
     const metricClash = sameUnit.every((q) => clash(metricsFor(q.unit, claim.metrics), metricsFor(q.unit, p.metrics)));
     if (metricClash) return { ok: false, reason: `different metric (${p.metrics.join(', ')} vs ${claim.metrics.join(', ')})` };
-    if (!shared.length && !(p.subject.size === 0 && candidate.linked)) return { ok: false, reason: 'same unit, but nothing ties it to the claim' };
+    if (!shared.length && a.ambiguous) return { ok: false, reason: `it is unclear which system was measured: "${a.text}"` };
+    if (!shared.length && !(subject.size === 0 && candidate.linked)) return { ok: false, reason: 'same unit, but nothing ties it to the claim' };
     const detail = [`same unit (${sameUnit.map((q) => q.unit).join(', ')})`, subjectReason];
     if (p.stats.length) detail.push(`statistic: ${p.stats.join(', ')}`);
     if (p.scopes.length) detail.push(`scope: ${p.scopes.join(', ')}`);
@@ -101,10 +114,13 @@ export function qualify(claim, candidate) {
   if (!claim.units.length && candidate.claimCites && (s.quantities.length || s.outcome)) {
     return { ok: true, use: s.outcome ? 'outcome' : 'cited-result', reason: `the claim cites ${s.key}, which reports this result` };
   }
-  // A pass, fail or retried result without a comparable number: it must be about this claim specifically.
+  // A pass, fail or retried result without a comparable number: it must be about this claim specifically,
+  // in its own words. Attribution from the surrounding test is used only to compare numbers.
   if (s.outcome && s.outcome !== 'null') {
-    if (cites && shared.length) return { ok: true, use: 'outcome', reason: `cites the claim; ${subjectReason}` };
-    if (shared.length >= 2) return { ok: true, use: 'outcome', reason: subjectReason };
+    const own = candidate.shared;
+    const ownReason = `subject: ${own.join(', ')}`;
+    if (cites && own.length) return { ok: true, use: 'outcome', reason: `cites the claim; ${ownReason}` };
+    if (own.length >= 2) return { ok: true, use: 'outcome', reason: ownReason };
     return { ok: false, reason: 'a result about something only loosely related' };
   }
   return { ok: false, reason: 'no comparable number or result' };

@@ -2,6 +2,7 @@
 // cite the exact sentence. Reuses the v1 extractor contract (claim.js) unchanged.
 import { extractClaims, validateClaim } from '../engine/claim.js';
 import { isFailure, isPass, profile, quantities, tokens } from '../engine/text.js';
+import { attribute } from './attribution.js';
 
 // Words that describe a method, not a restatement: a real test result usually names how it was obtained.
 const METHOD = /\b(measured|benchmark|load test|soak|suite|runs?|p\d\d|observed|checks|median|average|mean|dashboard|tested|test run)\b/i;
@@ -109,6 +110,7 @@ export function extract(issues, extractor = extractClaims) {
         tokens: new Set([...tokens(issue.summary), ...measured.flatMap((c) => [...matchingOf(c).tokens])]),
         limitations,
         statements: measured.map((c) => ({
+          attribution: attribute(c.text, matchingOf(c).profile.subject, issue, measured.map((m) => m.text)),
           id: c.id,
           key: issue.key,
           text: c.text,

@@ -20,25 +20,28 @@ The evidence is rejected because its head subject reads as "pass", which doesn't
 
 **Status:** not fixed. The candidate fix is to exclude outcome words (passed, failed, succeeded) from head-subject selection, which needs its own regression tests and a full saved-dataset comparison.
 
-## Unrelated measurement can support a claim through the unit phrase alone (engine v2) — false Supported
+## Fixed: an unrelated measurement could support a claim through the unit phrase alone
 
-**Found by:** the Release 2.4 demo workspace (`docs/demo-workspace.md`), rule-based audit.
+Found by the Larkspur demo workspace. In LARK-6, the marketing-site test "Peak load: 80,000 concurrent users." supported "Platform scales to 50,000 concurrent users". The only tie was "concurrency", taken from the unit phrase itself.
 
-**Example:**
+**Fix** (`app/src/engine-v2/attribution.js`): measured statements are attributed to a system in this order:
 
-- Claim: `Capacity: verified. Platform scales to 50,000 concurrent users.`
-- Evidence: LARK-6, "Marketing site launch-day load test". It reads `Marketing site (static pages on the CDN) load test before the 2.4 announcement.` / `Peak load: 80,000 concurrent users. p95 latency 95 ms.` / `This covers the public website only. The Larkspur application was not part of this test.`
-- Result: **Supported**, with the reason `same unit (users); subject: concurrency; statistic: p95`.
+1. the statement's own subject
+2. a single test description in the same issue
+3. the issue summary
 
-**Root cause:** qualification looks only at the measured sentence (`Peak load: 80,000 concurrent users.`). That sentence has no system subject of its own, so the only subject tie is "concurrency", which comes from the unit phrase "concurrent users" itself. The issue's summary, the sentence naming the system under test, and the explicit exclusion ("was not part of this test") are all ignored. The real platform test (LARK-5) also qualifies only through "concurrency".
+If none of these resolves it, the statement is ambiguous and can't support a claim. Unit and measure words ("concurrent", "throughput") and environment words never count as a subject. A sentence such as "X was not part of this test" excludes X and overrides any inferred match. Attribution is used only for comparing numbers; pass/fail outcomes still need the statement's own words.
 
-**Impact:** a false Supported, the most serious error type. Without LARK-6 the flagship flow behaves correctly: Not verified at 30,000 users, then Supported after the follow-up report at 55,000.
+**Remaining limits of the heuristic:**
 
-**Status:** not fixed. Waiting on a decision.
+- "Unambiguous" is judged by wording: a test sentence naming several systems ("Platform and search load tests"), or more than one test description in the issue. An issue describing two systems in some other way could still be attributed to the first one.
+- Exclusions are recognized for "was not part of", "not included in", "not covered by", "out of scope" and "excluded from". They apply only when the excluded words match the claim's words. For example, "the Larkspur application" excludes a claim that also says "Larkspur" or "application".
+- A measurement that names no system anywhere counts only when the claim's issue cites or links it.
 
 ## Rule extractor coverage
 
 - `The new dashboard loads in under 2 seconds.` is not extracted as a claim ("loads" is not a claim verb), so its contradiction by a 2.8 s LCP measurement is missed.
-- Ordinary sentences containing words like "support" or "done" can be extracted as claims (`Needs review from product marketing and support.`).
+- Ordinary sentences containing words like "support" or "done" can be extracted as claims. Larkspur examples: `Needs review from product marketing and support.` (LARK-27), `Remove flags that have been at 100% for more than 30 days…` (LARK-28), `Show admins the last 7 days of webhook deliveries…` (LARK-29).
+- Duplicate estimate grouping: a hedged estimate ("should handle roughly 50,000 concurrent users", LARK-2) is listed as its own claim instead of as the origin of the chain it starts (LARK-3 → LARK-23 → LARK-30). Both get the same verdict, but the provenance view shows the chain starting at LARK-3.
 
 The AI extractor is meant to cover these cases; the rule-based audit is a fallback.
