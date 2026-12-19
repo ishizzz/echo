@@ -42,6 +42,7 @@ If none of these resolves it, the statement is ambiguous and can't support a cla
 
 - `The new dashboard loads in under 2 seconds.` is not extracted as a claim ("loads" is not a claim verb), so its contradiction by a 2.8 s LCP measurement is missed.
 - Ordinary sentences containing words like "support" or "done" can be extracted as claims. Larkspur examples: `Needs review from product marketing and support.` (LARK-27), `Remove flags that have been at 100% for more than 30 days…` (LARK-28), `Show admins the last 7 days of webhook deliveries…` (LARK-29).
+- Instructional text is flagged as claims. On a new Jira site, the rule extractor flagged instructional sentences from Jira's automatically created onboarding issues. These are false positives; the fix belongs in extraction and is deferred.
 - Duplicate estimate grouping: a hedged estimate ("should handle roughly 50,000 concurrent users", LARK-2) is listed as its own claim instead of as the origin of the chain it starts (LARK-3 → LARK-23 → LARK-30). Both get the same verdict, but the provenance view shows the chain starting at LARK-3.
 
 The AI extractor is meant to cover these cases; the rule-based audit is a fallback.

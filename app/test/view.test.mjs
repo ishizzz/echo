@@ -23,7 +23,7 @@ test('a disputed single-origin claim counts the disputing issue and never says "
   const f = find(view('pipeline-cutover'), /schema validation/i);
   assert.equal(f.status, 'disputed');
   assert.match(f.sources, /disputed by EVAL-10/);
-  assert.match(f.sources, /no independent evidence/);
+  assert.match(f.sources, /no test or measurement evidence/);
   assert.doesNotMatch(JSON.stringify(f), /Single source, nothing else mentions it/);
 });
 

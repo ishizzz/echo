@@ -96,7 +96,7 @@ function sourcesText(steps) {
   const disputing = keys('disputes');
   if (disputing.length) parts.push(`disputed by ${list(disputing)}`);
   const evidence = keys('evidence');
-  parts.push(evidence.length ? `independent evidence in ${list(evidence)}` : 'no independent evidence');
+  parts.push(evidence.length ? `test or measurement evidence in ${list(evidence)}` : 'no test or measurement evidence');
   return `${parts.join('; ')}.`;
 }
 
@@ -120,7 +120,7 @@ function nextStep(claim, steps, m, claimed) {
     case 'unsupported':
       return `Record a test or measurement for this claim in Jira and link it to ${latest}, or reword it as an estimate.${again}`;
     default:
-      return `No action needed. Keep ${list(evidence)} linked to ${origin}.`;
+      return `The evidence in ${list(evidence)} meets this claim as stated. That covers this claim only, not release readiness or conditions the test did not include; keep ${list(evidence)} linked to ${origin} and re-audit if either changes.`;
   }
 }
 

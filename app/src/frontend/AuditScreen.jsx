@@ -43,7 +43,7 @@ import {
 } from './styles';
 
 const STATUS_APPEARANCE = { contradicted: 'removed', disputed: 'moved', unsupported: 'default', unverified: 'moved', supported: 'success' };
-const ROLE = { origin: 'Original source', repeats: 'Restates', strengthens: 'Restates, stronger wording', disputes: 'Disputes', evidence: 'Evidence' };
+const ROLE = { origin: 'Original source', repeats: 'Restates', strengthens: 'Restates, stronger wording', disputes: 'Disputes', evidence: 'Test evidence' };
 const EVIDENCE_LEVEL = { high: ['supported', 3, 'Measured'], medium: ['partial', 2, 'Partly measured'], partial: ['partial', 2, 'Partial'], low: ['low', 0, 'None found'], contradicts: ['contradicts', 3, 'Against the claim'] };
 const CONFIDENCE = { low: 1, medium: 2, high: 3 };
 const MODE = {
@@ -61,7 +61,7 @@ const FILTERS = [
 // What this audit covered, said plainly: completed processing is not exhaustive claim discovery.
 function coverageText(res, view) {
   const when = res.auditedAt ?? res.generatedAt;
-  const at = when && res.mode !== 'recorded-ai' ? ` Audited ${new Date(when).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
+  const at = when && res.mode !== 'recorded-ai' ? ` ${res.mode === 'live-ai' ? 'AI result generated' : 'Audited'} ${new Date(when).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
   const read =
     res.mode === 'rules'
       ? 'claims were found by the rule-based extractor, which recognizes common claim wording and may miss some'
@@ -159,7 +159,7 @@ const Comparison = ({ c }) => {
 
 const relationText = (relations) =>
   relations
-    .map((r) => (r.kind === 'link' ? `Jira link to ${r.keys.join(', ')}` : r.kind === 'mention' ? `References ${r.keys.join(', ')} in its text` : 'Grouped by similar wording (no link or reference)'))
+    .map((r) => (r.kind === 'link' ? `Jira link to ${r.keys.join(', ')}` : r.kind === 'mention' ? `References ${r.keys.join(', ')} in its text` : 'Similar wording only (no link or reference, so who copied whom is unknown)'))
     .join(' · ');
 const isInferred = (n) => n.relations.length > 0 && n.relations.every((r) => r.kind === 'inferred');
 
@@ -224,11 +224,11 @@ const Provenance = ({ f, details, linkable }) => {
         </Stack>
       )}
       <Stack space="space.075">
-        <Heading size="xsmall">Evidence counted</Heading>
+        <Heading size="xsmall">Test and measurement evidence</Heading>
         {evidence.length ? evidence.map((n) => <Node key={`${n.key}-e`} n={n} details={details} linkable={linkable} />) : <Text>None found.</Text>}
       </Stack>
       <Text>
-        <Em>Solid border: explicit Jira link or issue reference. Dashed: grouped by similar wording only, no link.</Em>
+        <Em>Solid border: explicit Jira link or issue reference. Dashed: grouped by similar wording only. Without a link or reference, Echo cannot tell which issue copied which; the order shown is creation date.</Em>
       </Text>
     </Stack>
   );
@@ -392,8 +392,12 @@ const AuditScreen = ({ res, onReaudit = null, reauditing = false, onShowRules = 
   const shown = view.findings.filter(FILTERS.find(([k]) => k === filter)[2]);
   const [selected, setSelected] = useState(shown[0]?.id ?? null);
   const [open, setOpen] = useState(false);
-  // After a re-audit the selected claim stays open, even if its verdict moved it out of the current filter.
+  // After a re-audit the selected claim stays open, even if its verdict moved it out of the current filter
+  // (for example Not verified to Supported): the filter widens to All so it also stays visible in the list.
   const current = view.findings.find((f) => f.id === selected) ?? shown[0];
+  useEffect(() => {
+    if (current && !shown.some((f) => f.id === current.id)) setFilter('all');
+  }, [view]);
   const mode = MODE[res.mode] ?? MODE.rules;
   const partial = res.coverage && !res.coverage.complete;
 
@@ -420,7 +424,7 @@ const AuditScreen = ({ res, onReaudit = null, reauditing = false, onShowRules = 
           )}
           {onReaudit && (
             <LoadingButton appearance="default" isLoading={reauditing} onClick={onReaudit}>
-              Re-audit
+              {res.mode === 'live-ai' ? 'Re-audit with rules' : 'Re-audit'}
             </LoadingButton>
           )}
           <Button appearance="subtle" onClick={() => setOpen(true)}>
@@ -429,12 +433,16 @@ const AuditScreen = ({ res, onReaudit = null, reauditing = false, onShowRules = 
         </Inline>
       </Inline>
       <Text>{coverageText(res, view)}</Text>
+      {res.mode === 'live-ai' && (
+        <Text>
+          <Em>This AI result is as of the time above. Re-audit refreshes the rule-based result; use Refresh in the AI panel to update this one.</Em>
+        </Text>
+      )}
       {res.mode === 'recorded-ai' && (
-        <SectionMessage appearance="information" title="Synthetic sample data · recorded AI extraction">
+        <SectionMessage appearance="information">
           <Text>
-            These issues are fictional samples bundled with Echo, not issues from your Jira site, so their keys do not open in Jira. Claude Sonnet extracted the claims on{' '}
-            {res.recordedOn}; that saved output is replayed here, and the verdicts are recomputed now by {ENGINE_LABEL[res.audit.engine] ?? 'the rules engine'}. Nothing is sent to a
-            model and nothing is charged.
+            Synthetic sample issues (keys do not open in Jira). Claims were extracted by Claude Sonnet on {res.recordedOn} and replayed; verdicts are recomputed now. No model is
+            called.
           </Text>
         </SectionMessage>
       )}

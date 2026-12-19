@@ -23,7 +23,7 @@ const RecordedDemo = () => {
     invoke('recordedScenarios').then((list) => {
       const options = list.map((s) => ({ label: s.name, value: s.id }));
       setScenarios(options);
-      const first = options.find((o) => o.value === 'pipeline-cutover') ?? options[0];
+      const first = options.find((o) => o.value === 'release-readiness') ?? options[0];
       if (first) load(first);
     });
   }, []);

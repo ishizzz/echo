@@ -41,6 +41,7 @@ export const itemStyle = xcss({
   padding: 'space.100',
   borderRadius: 'border.radius',
   width: '100%',
+  textAlign: 'start',
   backgroundColor: 'color.background.neutral.subtle',
   ':hover': { backgroundColor: 'color.background.neutral.subtle.hovered' },
 });
@@ -48,6 +49,7 @@ export const itemSelectedStyle = xcss({
   padding: 'space.100',
   borderRadius: 'border.radius',
   width: '100%',
+  textAlign: 'start',
   backgroundColor: 'color.background.selected',
 });
 // Provenance node: solid border = explicit Jira link or written reference, dashed = inferred from wording.
