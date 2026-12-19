@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver';
 import { MOCK_AUDIT } from '../data/mockAudit';
 import { JiraError, listProjectIssues, listProjects } from '../jira/client';
-import { auditIssues } from '../engine/index.js';
+import { auditIssues } from '../engine-v2/index.js';
 import { chat } from '@forge/llm';
 import { kvs } from '@forge/kvs';
 import { evalStatus, heldoutState, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';

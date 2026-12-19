@@ -18,31 +18,32 @@ export function wilson(k, n) {
   return [Math.max(0, c - h), Math.min(1, c + h)];
 }
 
-function scoreProject({ slug, dataset, labels, prefix }, method, run) {
+function scoreProject({ slug, dataset, labels, prefix }, method, run, audit = auditIssues) {
   const { issues, keys } = toIssues(dataset, prefix);
   let replay = null;
   if (method !== 'rules') {
     const projectRun = { model: run?.model, promptVersion: run?.promptVersion, issues: run?.scenarios?.[slug] ?? {} };
     replay = replayExtractor(projectRun, { hybrid: method === 'sonnet-hybrid', fallback: () => [] });
   }
-  const audit = auditIssues(issues, { includeStatements: true, extractor: replay?.extractor });
+  const result = audit(issues, { includeStatements: true, extractor: replay?.extractor });
   const covered = method === 'rules' ? issues.length : issues.filter((i) => run?.scenarios?.[slug]?.[i.key]?.args).length;
-  const scored = evaluateScenario(labels, keys, audit, replay?.report);
+  const scored = evaluateScenario(labels, keys, result, replay?.report);
   const flagged = new Set(scored.injection?.flaggedIds ?? []);
-  const pairs = alignStatements(labels.statements, audit.statements.filter((s) => !flagged.has(s.id)), keys);
+  const pairs = alignStatements(labels.statements, result.statements.filter((s) => !flagged.has(s.id)), keys);
   const foundIds = new Set(labels.statements.filter((g) => pairs.get(g.id)?.kind === g.kind).map((g) => g.id));
   const matchedIds = new Set([...pairs.values()].map((s) => s.id));
-  const spurious = audit.statements.filter((s) => !matchedIds.has(s.id)).map((s) => ({ slug, issue: s.issueKey, kind: s.kind, text: s.text }));
+  const spurious = result.statements.filter((s) => !matchedIds.has(s.id)).map((s) => ({ slug, issue: s.issueKey, kind: s.kind, text: s.text }));
   return { slug, issues: issues.length, covered, labels, keys, foundIds, spurious, ...scored };
 }
 
 const add = (a, b) => ({ tp: a.tp + b.tp, fp: a.fp + b.fp, fn: a.fn + b.fn });
 const zero = () => ({ tp: 0, fp: 0, fn: 0 });
 
-export function scoreSet(projects, run = null) {
+// audit: the engine to score (v1 by default, so existing results reproduce exactly).
+export function scoreSet(projects, run = null, { audit = auditIssues } = {}) {
   const out = {};
   for (const method of METHODS) {
-    const per = projects.map((p) => scoreProject(p, method, run));
+    const per = projects.map((p) => scoreProject(p, method, run, audit));
     const extraction = per.reduce((a, r) => add(a, r.extraction.overall), zero());
     const byKind = {};
     for (const r of per) for (const [k, v] of Object.entries(r.extraction.byKind)) byKind[k] = add(byKind[k] ?? zero(), v);

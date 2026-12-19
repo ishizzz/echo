@@ -35,7 +35,7 @@ test('a lower test load reads as insufficient evidence, not a contradiction', ()
   assert.equal(f.comparison.unit, 'records/s');
 });
 
-test('when the deciding sentence cannot be identified, it says so instead of guessing', () => {
+test('without a recorded basis, no deciding sentence is shown or guessed', () => {
   const issues = [
     { id: '1', key: 'X-1', summary: 'Checkout capacity', description: 'Checkout handles at least 500 users.', issueType: 'Story', links: [] },
     { id: '2', key: 'X-2', summary: 'Checkout load tests', description: 'Checkout load test measured 600 users.\nCheckout soak test measured 700 users.', issueType: 'Test', links: [] },
@@ -58,9 +58,24 @@ test('when the deciding sentence cannot be identified, it says so instead of gue
   };
   const f = buildView(audit, issues).findings[0];
   assert.equal(f.measurement.basis, 'unknown');
-  assert.match(f.measurement.reason, /several measurements/);
+  assert.match(f.measurement.reason, /no deciding statement/);
   assert.equal(f.graph.find((g) => g.role === 'evidence').quote, null);
   assert.equal(f.comparison, null);
+});
+
+test('the deciding evidence, its issue and why it qualified come straight from the engine basis', () => {
+  const sc = 'pipeline-cutover';
+  const audit = recordedAudit(sc).audit;
+  const claim = audit.claims.find((c) => /latency is under 250/i.test(c.text));
+  const used = claim.basis.find((b) => b.decides);
+  const f = buildView(audit, SCENARIOS[sc]).findings.find((x) => x.id === claim.id);
+  assert.deepEqual(
+    { key: f.measurement.key, sentence: f.measurement.sentence, reason: f.measurement.reason, value: f.measurement.value },
+    { key: used.key, sentence: used.statement, reason: used.reason, value: used.value }
+  );
+  const node = f.graph.find((g) => g.role === 'evidence');
+  assert.equal(node.reason, used.reason);
+  assert.equal(node.measurementBasis, 'exact');
 });
 
 test('counts, order and relations come from the audit, not fixed values', () => {

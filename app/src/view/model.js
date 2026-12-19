@@ -1,6 +1,6 @@
 // Display model for the audit UI, derived only from the audit result and the issues it was built from.
-// Presentation only: statuses and verdicts come from the frozen engine and are never changed here.
-import { profile, quantities, sentences } from '../engine/text.js';
+// Presentation only: statuses, verdicts and deciding evidence come from the engine and are never changed here.
+import { isUntested, quantities, sentences } from '../engine/text.js';
 import { connectionOf } from '../ai/relations.js';
 
 export const PRIORITY = { contradicted: 0, disputed: 1, unsupported: 2, unverified: 3, supported: 4 };
@@ -19,47 +19,34 @@ function certaintyOf(step) {
   return m ? { level: m[1], cue: m[2] ?? null } : null;
 }
 
-// Sentences (with the issue key) that contain a number in the given unit.
-function measuredSentences(issue, unit) {
-  return sentences(`${issue?.summary ?? ''}\n${issue?.description ?? ''}`)
-    .filter((s) => !/^synthetic sample/i.test(s))
-    .flatMap((s) => quantities(s).filter((q) => q.unit === unit).map((q) => ({ key: issue.key, sentence: s, value: q.value, unit })));
+// The evidence behind the verdict, exactly as the engine recorded it (engine v2 `basis`): the statement,
+// its issue and why it qualified. Nothing is reconstructed here; without a recorded basis, none is shown.
+export function contributingMeasurement(claim) {
+  const basis = claim.basis ?? [];
+  const used = basis.find((b) => b.decides);
+  if (used) {
+    return {
+      basis: 'exact',
+      failure: used.outcome === 'fail',
+      key: used.key,
+      sentence: used.statement,
+      reason: used.reason,
+      ...(used.value !== undefined ? { value: used.value, unit: used.unit } : {}),
+    };
+  }
+  if (basis.length) return { basis: 'related', key: basis[0].key, sentence: basis[0].statement, reason: basis[0].reason };
+  const evidenceKeys = claim.provenance.filter((p) => p.role === 'evidence').map((p) => p.id);
+  return evidenceKeys.length ? { basis: 'unknown', keys: evidenceKeys, reason: 'the engine recorded no deciding statement' } : null;
 }
 
-const conflicts = (a, b) => a.length > 0 && b.length > 0 && !a.some((x) => b.includes(x));
-
-// The measurement behind the verdict. Exact when the engine's note names it; otherwise only when exactly one
-// sentence in the evidence issues fits the claim on unit, metric, statistic, scope and subject. Never a guess.
-export function contributingMeasurement(claim, byKey, claimed) {
-  const note = claim.dimensions?.empirical?.note ?? '';
-  const failure = /^([A-Z][A-Z0-9_]+-\d+) reports: "(.+)"$/.exec(note);
-  if (failure) return { basis: 'exact', failure: true, key: failure[1], sentence: failure[2] };
-  const quoted = /([A-Z][A-Z0-9_]+-\d+) measured ([\d,.]+) (\w+) \("([^"]+)"\)/.exec(note);
-  if (quoted) return { basis: 'exact', key: quoted[1], value: Number(quoted[2].replace(/,/g, '')), unit: quoted[3], sentence: quoted[4] };
-  const named = /([A-Z][A-Z0-9_]+-\d+) measured (?:exactly )?([\d,.]+) (\w+)/.exec(note);
-  if (named) {
-    const value = Number(named[2].replace(/,/g, ''));
-    const hits = measuredSentences(byKey[named[1]], named[3]).filter((m) => m.value === value);
-    if (hits.length === 1) return { basis: 'exact', ...hits[0] };
-  }
-  const evidenceKeys = claim.provenance.filter((p) => p.role === 'evidence').map((p) => p.id);
-  if (!evidenceKeys.length) return null;
-  // No number to match on: the engine's excerpt is shown, labelled as an excerpt, not as the deciding sentence.
-  if (!claimed) return { basis: 'excerpt', keys: evidenceKeys };
-  const want = profile(claim.text);
-  const fits = evidenceKeys
-    .flatMap((k) => measuredSentences(byKey[k], claimed.unit))
-    .filter((m) => {
-      const p = profile(m.sentence);
-      return !conflicts(want.metrics, p.metrics) && !conflicts(want.stats, p.stats) && !conflicts(want.scopes, p.scopes) && [...want.subject].some((t) => p.subject.has(t));
-    });
-  if (fits.length === 1) return { basis: 'matched', ...fits[0] };
-  return { basis: 'unknown', keys: evidenceKeys, reason: fits.length ? 'several measurements fit equally well' : 'no single sentence fits the claim' };
+// Notes in an evidence issue that say what was not tested, other than the limit the engine tied to the claim.
+function otherNotes(issue, shown) {
+  return sentences(`${issue?.description ?? ''}`).filter((x) => isUntested(x) && x !== shown);
 }
 
 // Claimed vs measured, worded by the engine's verdict: a lower test load is missing evidence, not a contradiction.
 function comparison(claim, claimed, m) {
-  if (!claimed || !m || !['exact', 'matched'].includes(m.basis) || m.failure || m.unit !== claimed.unit) return null;
+  if (!claimed || !m || m.basis !== 'exact' || m.failure || m.value === undefined || m.unit !== claimed.unit) return null;
   const u = unitLabel(m.unit, claim.text);
   const within = claimed.bound === 'max' ? m.value <= claimed.value : m.value >= claimed.value;
   const reading = {
@@ -119,26 +106,24 @@ function relations(step, steps, byKey) {
 
 function finding(claim, byKey, sources) {
   const claimed = quantities(claim.text).length === 1 ? quantities(claim.text)[0] : null;
-  const m = contributingMeasurement(claim, byKey, claimed);
+  const m = contributingMeasurement(claim);
   const steps = claim.provenance;
   const stating = steps.filter((s) => STATING.has(s.role)).map((s) => ({ key: s.id, ...certaintyOf(s) }));
   const top = stating.reduce((a, s) => (RANK[s.level] > RANK[a?.level ?? 'low'] ? s : a), stating[0]);
-  const claimUnitOrMetric = (text) => (claimed && quantities(text).some((q) => q.unit === claimed.unit)) || profile(text).metrics.some((x) => profile(claim.text).metrics.includes(x));
 
   const graph = steps.map((s) => {
     const base = { key: s.id, role: s.role, kind: s.kind, title: s.title, certainty: certaintyOf(s), source: sources?.(s.id) ?? null, relations: relations(s, steps, byKey) };
     if (s.role !== 'evidence') return { ...base, quote: s.quote };
-    const limit = /^Limit: "(.+)"$/.exec(s.note ?? '')?.[1];
-    const relevant = limit && claimUnitOrMetric(limit);
-    const own = m && ['exact', 'matched'].includes(m.basis) && m.key === s.id;
-    const excerpt = m?.basis === 'excerpt';
+    // The engine quotes the statement it used and only ties a limitation to the claim when it is about it.
+    const limit = /^Limit: "(.+)"$/.exec(s.note ?? '')?.[1] ?? null;
+    const used = (claim.basis ?? []).filter((b) => b.key === s.id);
     return {
       ...base,
-      quote: own ? m.sentence : excerpt ? s.quote : null,
-      measurementBasis: own ? m.basis : excerpt ? 'excerpt' : 'unknown',
-      limitation: relevant ? limit : null,
-      otherNote: limit && !relevant ? limit : null,
-      engineQuote: s.quote,
+      quote: used.length ? s.quote : null,
+      measurementBasis: used.some((b) => b.decides) ? 'exact' : used.length ? 'qualified' : 'unknown',
+      reason: s.reason ?? used[0]?.reason ?? null,
+      limitation: limit,
+      otherNote: otherNotes(byKey[s.id], limit)[0] ?? null,
     };
   });
 
@@ -161,6 +146,9 @@ function finding(claim, byKey, sources) {
     measurement: m,
     comparison: comparison(claim, claimed, m),
     nextStep: nextStep(claim, steps, m),
+    negative: Boolean(claim.negative),
+    // Candidates the engine looked at and rejected, with why (e.g. a different scope or statistic).
+    considered: claim.considered ?? [],
     graph,
   };
 }

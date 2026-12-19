@@ -9,7 +9,7 @@ import { evaluateScenario } from './evaluate.mjs';
 const root = new URL('../../', import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 
-export function evaluateAll({ runsDir = null, hybrid = false } = {}) {
+export function evaluateAll({ runsDir = null, hybrid = false, audit = auditIssues } = {}) {
   return readdirSync(new URL('data/annotated/', root))
     .filter((f) => f.endsWith('.labels.json'))
     .sort()
@@ -22,12 +22,12 @@ export function evaluateAll({ runsDir = null, hybrid = false } = {}) {
       const replay = run && replayExtractor(run, { hybrid });
 
       const started = performance.now();
-      const audit = auditIssues(issues, { includeStatements: true, extractor: replay?.extractor });
+      const result = audit(issues, { includeStatements: true, extractor: replay?.extractor });
       const ms = performance.now() - started;
 
       let llm = null;
       if (replay) {
-        const accepted = audit.statements.filter((s) => s.extractor !== 'rules').length;
+        const accepted = result.statements.filter((s) => s.extractor !== 'rules').length;
         const rejected = replay.report.rejected.length;
         llm = {
           model: run.model,
@@ -46,10 +46,10 @@ export function evaluateAll({ runsDir = null, hybrid = false } = {}) {
       return {
         scenario,
         split: labels.split,
-        method: audit.stats.extractors,
+        method: result.stats.extractors,
         llm,
         ms,
-        ...evaluateScenario(labels, keys, audit, replay?.report),
+        ...evaluateScenario(labels, keys, result, replay?.report),
       };
     });
 }

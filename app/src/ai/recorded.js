@@ -1,5 +1,5 @@
 // Recorded AI demo: replays a saved Sonnet run on bundled synthetic scenarios. No model calls.
-import { auditIssues } from '../engine/index.js';
+import { auditIssues } from '../engine-v2/index.js';
 import { replayExtractor } from '../llm/extractor.js';
 import { SCENARIOS } from '../eval/scenarios.js';
 import { RECORDED_RUN } from '../data/recordedRun.js';

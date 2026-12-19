@@ -3,7 +3,7 @@
 // Results are cached per issue snapshot and shown only after re-reading the issues as the viewer.
 // Every paid call goes through eval/paid.js: attempt claim, global $2 ledger, kill switch, no retries.
 import { createHash } from 'node:crypto';
-import { auditIssues } from '../engine/index.js';
+import { auditIssues } from '../engine-v2/index.js';
 import { extractClaims } from '../engine/claim.js';
 import { labelFor, toClaims } from '../llm/extractor.js';
 import { hybridize } from '../llm/hybrid.js';
@@ -15,7 +15,7 @@ import { annotateConnections } from './relations.js';
 import { buildView } from '../view/model.js';
 
 export const AI_MODEL = 'claude-sonnet-5-5';
-export const PIPELINE = `${PROMPT_VERSION}+hybrid@freeze-sonnet-hybrid-v1`;
+export const PIPELINE = `${PROMPT_VERSION}+hybrid@freeze-sonnet-hybrid-v1+engine-v2`;
 export const PER_AUDIT_USD = 0.25;
 export const MAX_AI_ISSUES = 50;
 export const QUEUE = 'echo-ai-audit';

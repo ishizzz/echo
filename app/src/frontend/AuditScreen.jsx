@@ -48,6 +48,7 @@ const MODE = {
   'live-ai': { label: 'Live AI result', appearance: 'inprogress' },
   'recorded-ai': { label: 'Recorded AI result · not a live run', appearance: 'moved' },
 };
+const ENGINE_LABEL = { 'engine-v2': 'engine v2 (project-wide evidence, strict qualification)' };
 const FILTERS = [
   ['attention', 'Needs attention', (f) => f.status !== 'supported'],
   ['supported', 'Supported', (f) => f.status === 'supported'],
@@ -165,12 +166,12 @@ const Node = ({ n, details }) => (
           {n.quote ? (
             <Text>
               <Em>&quot;{n.quote}&quot;</Em>
-              {n.measurementBasis === 'matched' && ' (matched on unit, metric, statistic, scope and subject)'}
-              {n.measurementBasis === 'excerpt' && ' (excerpt; Echo does not record which sentence decided this)'}
+              {n.measurementBasis === 'exact' ? ' (used for the verdict)' : ''}
             </Text>
           ) : (
-            <Text>Counted as evidence. The sentence that decided the verdict could not be identified, so none is shown.</Text>
+            <Text>Related issue. No statement in it qualified as evidence for this claim.</Text>
           )}
+          {n.reason && <Text>Why it counts: {n.reason}</Text>}
           {n.limitation && <Text>Limit: &quot;{n.limitation}&quot;</Text>}
           {details && n.otherNote && <Text>Other note in this issue: &quot;{n.otherNote}&quot;</Text>}
         </Stack>
@@ -228,6 +229,7 @@ const Detail = ({ f }) => {
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center" shouldWrap>
           {status(f, true)}
+          {f.negative && <Lozenge>Negative claim</Lozenge>}
         </Inline>
         <Heading size="small">{f.text}</Heading>
       </Stack>
@@ -250,6 +252,16 @@ const Detail = ({ f }) => {
       </Box>
       {f.comparison && <Comparison c={f.comparison} />}
       <Provenance f={f} details={details} />
+      {details && f.considered.length > 0 && (
+        <Stack space="space.050">
+          <Heading size="xsmall">Considered, not counted</Heading>
+          {f.considered.map((c, i) => (
+            <Text key={`c${i}`}>
+              <Code>{c.key}</Code> &quot;{c.statement}&quot;: {c.reason}.
+            </Text>
+          ))}
+        </Stack>
+      )}
       <Inline>
         <Button appearance="subtle" onClick={() => setDetails(!details)}>
           {details ? 'Hide quotes and details' : 'Show quotes and details'}
@@ -296,7 +308,8 @@ const AuditDetails = ({ res, onClose }) => (
           </Text>
         ))}
         <Text>
-          <Strong>Verdicts, explanations and next steps</Strong> come from Echo&apos;s rules, never from a model.
+          <Strong>Verdict engine:</Strong> {ENGINE_LABEL[res.audit.engine] ?? 'engine v1'}. Verdicts, explanations and next steps come from Echo&apos;s rules, never from a
+          model.
         </Text>
         {res.view.targets.length > 0 && <Heading size="xsmall">Goals and requirements (not audited as facts)</Heading>}
         {res.view.targets.map((t, i) => (
@@ -349,7 +362,7 @@ const AuditScreen = ({ res }) => {
       </Inline>
       {res.mode === 'recorded-ai' && (
         <Text>
-          Replays a Claude Sonnet run recorded on {res.recordedOn} on synthetic sample issues. Nothing is sent to a model and nothing is charged.
+          Replays Claude Sonnet extraction recorded on {res.recordedOn} on synthetic sample issues; verdicts are recomputed by {ENGINE_LABEL[res.audit.engine] ?? 'the rules engine'}. Nothing is sent to a model and nothing is charged.
         </Text>
       )}
       {partial && (
