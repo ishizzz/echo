@@ -1,7 +1,7 @@
 // v2 stage 3: evidence qualification. A candidate counts as evidence only if it is about the same thing.
 // Explicit incompatibilities (subject, metric, statistic, scope, polarity, denominator) always win over
 // citations and similarity, which are only how the candidate was found.
-import { tokens } from '../engine/text.js';
+import { profile, tokens } from '../engine/text.js';
 
 // Which metric words can describe a number in each unit (as in v1).
 const METRIC_UNITS = {
@@ -20,6 +20,18 @@ const NEGATION = /\b(?:not|never|cannot|can't|doesn'?t|don'?t|isn'?t|aren'?t|won
 // The words a negative claim is about: "doesn't store TOTP secrets in plaintext" -> store, totp, secret, plaintext.
 export const negatedTerms = (text) => [...tokens(NEGATION.exec(text ?? '')?.[1] ?? '')];
 
+// Where the number came from is not where the claim applies. "Estimate from single-node benchmarks: the cluster
+// handles 50k users" claims nothing about a single node; "handles 5,000 users in production" claims production.
+// Source and method phrases are removed before reading the claim's own scope.
+const SOURCE_PHRASE = /\b(?:from|based on|per|according to|using|derived from|extrapolated from|measured on|benchmarked on)\b[^,.;:]*/gi;
+const METHOD_PHRASE = /\b[\w-]+(?:\s+[\w-]+)?\s+(?:benchmarks?|tests?|test runs?|load tests?|measurements?|numbers|figures|data|runs?)\b/gi;
+export function claimScopes(a) {
+  const own = profile(a.text.replace(SOURCE_PHRASE, ' ').replace(METHOD_PHRASE, ' ')).scopes;
+  const mentioned = profile(a.text).scopes;
+  // A scope from the extractor's structured fields counts unless the text only mentions it as source or method.
+  return [...new Set(a.profile.scopes.filter((s) => own.includes(s) || !mentioned.includes(s)))];
+}
+
 const clash = (a, b) => a.length > 0 && b.length > 0 && !a.some((x) => b.includes(x));
 const metricsFor = (unit, metrics) => metrics.filter((m) => METRIC_UNITS[m]?.includes(unit));
 
@@ -30,7 +42,7 @@ export function claimProfile(assertions) {
     heads: [...new Set(assertions.map((a) => [...a.profile.subject][0]).filter(Boolean))],
     metrics: [...new Set(assertions.flatMap((a) => a.profile.metrics))],
     stats: [...new Set(assertions.flatMap((a) => a.profile.stats))],
-    scopes: [...new Set(assertions.flatMap((a) => a.profile.scopes))],
+    scopes: [...new Set(assertions.flatMap(claimScopes))],
     denoms: [...new Set(assertions.flatMap((a) => denoms(a.text)))],
     units: [...new Set(assertions.flatMap((a) => a.quantities.map((q) => q.unit)))],
     negative: assertions.every((a) => a.polarity === 'negated'),

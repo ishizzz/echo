@@ -156,3 +156,44 @@ test('v1 is untouched: the same input still gives the v1 result shape without a 
   assert.equal(a.claims[0].basis, undefined);
   assert.equal(auditIssues(issues).engine, 'engine-v2');
 });
+
+test('the context of an estimate is not the scope of the claim', () => {
+  const c = claimOf(
+    [
+      issue('EC-1', 'Capacity estimate', 'Estimate from single-node benchmarks: the cluster handles at least 50,000 concurrent users.'),
+      issue('EC-2', 'Cluster load test', 'Cluster load test in the test environment measured 30,000 concurrent users.'),
+    ],
+    /50,000/
+  );
+  assert.equal(c.status, 'unverified');
+  const used = c.basis.find((b) => b.decides);
+  assert.equal(used.key, 'EC-2');
+  assert.equal(used.value, 30000);
+  assert.doesNotMatch(c.dimensions.empirical.note, /single node/);
+  assert.match(c.dimensions.empirical.note, /Not a contradiction/);
+});
+
+test('a repeat that mentions the method does not narrow the scope of the claim', () => {
+  const c = claimOf(
+    [
+      issue('ER-1', 'Capacity', 'The cluster handles at least 50,000 concurrent users.'),
+      issue('ER-2', 'Notes', 'Per single-node benchmarks, the cluster handles 50,000 concurrent users (see ER-1).'),
+      issue('ER-3', 'Cluster load test', 'Cluster load test in the test environment measured 60,000 concurrent users.'),
+    ],
+    /50,000/
+  );
+  assert.equal(c.status, 'supported');
+  assert.equal(c.basis.find((b) => b.decides).key, 'ER-3');
+});
+
+test('a scope the claim itself states is still enforced, even when its source is another scope', () => {
+  const c = claimOf(
+    [
+      issue('PS-1', 'Checkout capacity', 'Based on staging load tests, checkout handles at least 5,000 users in production.'),
+      issue('PS-2', 'Checkout load test', 'Checkout load test measured 6,000 users in staging.'),
+    ],
+    /checkout handles/i
+  );
+  assert.equal(c.status, 'unverified');
+  assert.match(c.dimensions.empirical.note, /staging, but the claim is about production/);
+});
