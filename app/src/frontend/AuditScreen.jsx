@@ -361,9 +361,13 @@ const AuditScreen = ({ res }) => {
         </Button>
       </Inline>
       {res.mode === 'recorded-ai' && (
-        <Text>
-          Replays Claude Sonnet extraction recorded on {res.recordedOn} on synthetic sample issues; verdicts are recomputed by {ENGINE_LABEL[res.audit.engine] ?? 'the rules engine'}. Nothing is sent to a model and nothing is charged.
-        </Text>
+        <SectionMessage appearance="information" title="Synthetic sample data · recorded AI extraction">
+          <Text>
+            These issues are fictional samples bundled with Echo, not issues from your Jira site, so their keys do not open in Jira. Claude Sonnet extracted the claims on{' '}
+            {res.recordedOn}; that saved output is replayed here, and the verdicts are recomputed now by {ENGINE_LABEL[res.audit.engine] ?? 'the rules engine'}. Nothing is sent to a
+            model and nothing is charged.
+          </Text>
+        </SectionMessage>
       )}
       {partial && (
         <SectionMessage appearance="warning" title={`Partial AI coverage: ${res.coverage.ai.length} of ${res.coverage.total} issues`}>
@@ -388,7 +392,14 @@ const AuditScreen = ({ res }) => {
       </Inline>
 
       {!view.findings.length ? (
-        <EmptyState header="No claims found" description="No statements with numbers or claim language were found." />
+        <EmptyState
+          header={view.overview.issues ? 'No claims found' : 'This project has no issues'}
+          description={
+            view.overview.issues
+              ? 'Echo looks for definite statements in issue summaries and descriptions, such as capacity or latency figures and "tested" or "verified" claims. None were found here. Try a project with design, release or test notes, or open Explore demo.'
+              : 'There is nothing to audit yet. Choose another project, or open Explore demo to see Echo on a sample release.'
+          }
+        />
       ) : (
         <Stack space="space.150">
           <Inline space="space.100" shouldWrap>

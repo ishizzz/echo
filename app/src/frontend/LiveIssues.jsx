@@ -1,9 +1,33 @@
 // Live audit: the free rule-based audit of a Jira project, plus the AI-enhanced audit where it is enabled.
 import React, { useEffect, useState } from 'react';
-import { Inline, Label, LoadingButton, SectionMessage, Select, Spinner, Stack, Text } from '@forge/react';
+import { Box, Heading, Inline, Label, LoadingButton, SectionMessage, Select, Spinner, Stack, Strong, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import AuditScreen from './AuditScreen';
 import LiveAiAudit from './AiAudit';
+import { neutralBoxStyle } from './styles';
+
+// First-run guidance, shown until an audit runs.
+const GettingStarted = () => (
+  <Box xcss={neutralBoxStyle}>
+    <Stack space="space.100">
+      <Heading size="small">Repetition is not verification</Heading>
+      <Text>
+        Engineering claims such as "supports 50,000 users" or "load testing done" often get more certain each time they are copied into another ticket. Echo finds these claims, traces
+        them back to where they started, and checks whether any issue actually measured them.
+      </Text>
+      <Text>
+        <Strong>1.</Strong> Choose a project and select Run audit. Echo only reads issues you can already see, changes nothing, and keeps everything inside Atlassian.
+      </Text>
+      <Text>
+        <Strong>2.</Strong> Open a finding to see its verdict, the exact evidence, and every issue that repeats it.
+      </Text>
+      <Text>
+        <Strong>3.</Strong> Add or link the missing evidence in Jira, then run the audit again.
+      </Text>
+      <Text>No project with claims yet? Open Explore demo to see Echo on a sample release.</Text>
+    </Stack>
+  </Box>
+);
 
 const LiveIssues = () => {
   const [projects, setProjects] = useState(null);
@@ -60,9 +84,7 @@ const LiveIssues = () => {
           <Text>{error}</Text>
         </SectionMessage>
       )}
-      {!audit && !error && projects?.length > 0 && (
-        <Text>Choose a project and run the free rule-based audit. Echo reads issues with your Jira permissions and changes nothing.</Text>
-      )}
+      {!audit && !auditing && !error && projects && <GettingStarted />}
       {audit && <AuditScreen key={audit.audit.scope} res={audit} />}
       {audit && <LiveAiAudit project={selected} />}
     </Stack>

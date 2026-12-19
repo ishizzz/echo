@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Box, Heading, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
+import ForgeReconciler, { Box, Stack, Tab, TabList, TabPanel, Tabs } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import LiveIssues from './LiveIssues';
 import RecordedDemo from './RecordedDemo';
@@ -15,10 +15,6 @@ const App = () => {
 
   return (
     <Stack space="space.200">
-      <Stack space="space.050">
-        <Heading size="large">Echo</Heading>
-        <Text>Finds claims in Jira that sound certain but were never measured, and shows where they came from.</Text>
-      </Stack>
       <Tabs id="echo-modes">
         <TabList>
           <Tab>Live audit</Tab>

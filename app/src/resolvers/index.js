@@ -102,18 +102,26 @@ const withIssues = async (payload, fn) => {
   }
 };
 
+// Everyone but the developer sees one plain explanation instead of the internal gate reason.
+export const AI_UNAVAILABLE =
+  'AI-enhanced audit is not available on this installation, so no issue text is sent to a model. The results above come from the rule-based engine and are complete on their own. To see AI extraction, open Explore demo.';
+const aiReason = (context, reason) => (isDeveloper(context) ? reason : AI_UNAVAILABLE);
+
 resolver.define('aiAuditEstimate', ({ payload, context }) =>
   withIssues(payload, async (projectId, issues) => {
     const g = liveGate(process.env, context, projectId);
-    if (!g.ok) return { ok: true, enabled: false, reason: g.reason };
+    if (!g.ok) return { ok: true, enabled: false, reason: aiReason(context, g.reason) };
     const off = await killed(kvs, process.env).catch(() => 'Kill switch state unknown.');
-    if (off) return { ok: true, enabled: false, reason: `Paid calls are switched off: ${off}` };
+    if (off) return { ok: true, enabled: false, reason: aiReason(context, `Paid calls are switched off: ${off}`) };
     return { ok: true, enabled: true, plan: await planAudit(issues, kvs) };
   })
 );
 
 resolver.define('aiAuditStart', ({ payload, context }) =>
-  withIssues(payload, (projectId, issues) => startAudit({ projectId, issues, ...aiDeps(context), queue: new Queue({ key: QUEUE }) }))
+  withIssues(payload, async (projectId, issues) => {
+    const res = await startAudit({ projectId, issues, ...aiDeps(context), queue: new Queue({ key: QUEUE }) });
+    return res.ok || isDeveloper(context) ? res : { ...res, reason: AI_UNAVAILABLE };
+  })
 );
 
 resolver.define('aiAuditStatus', ({ payload }) => jobStatus(payload?.jobId, { store: kvs }));
@@ -121,7 +129,7 @@ resolver.define('aiAuditStatus', ({ payload }) => jobStatus(payload?.jobId, { st
 resolver.define('aiAuditResult', ({ payload, context }) =>
   withIssues(payload, (projectId, issues, truncated) => {
     const g = liveGate(process.env, context, projectId);
-    if (!g.ok) return { ok: false, error: { message: g.reason } };
+    if (!g.ok) return { ok: false, error: { message: aiReason(context, g.reason) } };
     const scope = String(payload?.projectName ?? 'Selected project').slice(0, 100);
     const jobId = /^[\w-]{1,40}$/.test(payload?.jobId ?? '') ? payload.jobId : null;
     return aiAuditResult({ issues, scope, store: kvs, truncated, jobId });
