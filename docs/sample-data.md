@@ -45,3 +45,5 @@ Re-running is safe. Issues are matched by the `echo-sample-<id>` label and skipp
 | `POST /rest/api/3/search/jql` | Find already-imported issues |
 | `POST /rest/api/3/issue` | Create issues (`--apply` only) |
 | `POST /rest/api/3/issueLink` | Create links (`--apply` only) |
+
+Link direction: `{ inwardIssue: A, outwardIssue: B }` creates "A blocks B". See the fixed importer bug in `docs/demo-workspace.md`.

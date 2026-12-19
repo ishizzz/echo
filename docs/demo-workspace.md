@@ -56,6 +56,23 @@ node scripts/import-sample.mjs --project LARK --dataset data/demo/release-2.4.js
 - **Safe to re-run.** Issues already imported are matched by label and skipped.
 - **Best-effort fields.** Priority and status are applied where the project's screens and workflow allow; otherwise the issue is created without them.
 
+### Fixed: Blocks links were created in reverse (before e3a6ee1)
+
+The importer used to send `outwardIssue: from, inwardIssue: to` to `POST /rest/api/3/issueLink`. Jira stores `{ inwardIssue: A, outwardIssue: B }` as "A blocks B", so each Blocks link was created backwards: "LARK-30 blocks LARK-9" instead of "LARK-9 blocks LARK-30". Relates links read the same both ways and were unaffected.
+
+The first import showed nothing wrong, because there were no links yet to check. A later run (for example `--followup`) read the links back and stopped with "already blocks …, the opposite of the dataset". That check was correct and is unchanged.
+
+- **Audit impact:** none. Echo uses only whether two issues are linked, never the direction.
+- **Fix:** `linkRequest()` creates links and `linksOf()` reads them back (`scripts/lib/sample.mjs`). Both follow the one direction rule documented there.
+- **Regression tests** (`scripts/lib/sample.test.mjs`), using a stand-in for Jira that stores links and reads them back the documented way:
+  - Blocks reads "from blocks to"
+  - Relates reads the same from either issue
+  - a repeated import creates nothing
+  - a follow-up import adds only the follow-up issue and its links
+  - links left by the old importer are reported, never skipped or duplicated
+- **Recovering a project imported before the fix:** in Jira, remove only the reversed Blocks links. For Larkspur these are on LARK-9 and LARK-8 ("is blocked by LARK-30") and on LARK-16 ("is blocked by LARK-17"). Dry-run the importer, check that it plans those links in the dataset direction, then run it with `--apply`. Nothing is deleted automatically.
+- **Other projects** imported with the old script, such as the original sample project, may have reversed Blocks links. They don't affect verdicts and are left as they are.
+
 ## The re-audit demo
 
 1. **Run the audit.** The 50,000-user capacity claim should be **Not verified**: the only platform load test (LARK-5) reached 30,000 users.
