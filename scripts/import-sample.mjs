@@ -9,7 +9,7 @@
 // --followup adds the dataset's follow-up report (after the main import), for the re-audit demo.
 
 import { readFile } from 'node:fs/promises';
-import { buildPlan, sampleLabel, toAdf, validateDataset } from './lib/sample.mjs';
+import { buildPlan, linkRequest, linksOf, sampleLabel, toAdf, validateDataset } from './lib/sample.mjs';
 
 const args = process.argv.slice(2);
 const DATASET = args.includes('--dataset') ? new URL(args[args.indexOf('--dataset') + 1], `file://${process.cwd()}/`) : new URL('../data/sample/release-readiness.json', import.meta.url);
@@ -53,12 +53,7 @@ async function findExisting(dataset) {
     for (const issue of page.issues) {
       const sample = dataset.issues.find((s) => issue.fields.labels.includes(sampleLabel(dataset, s.id)));
       if (!sample) continue;
-      const links = issue.fields.issuelinks ?? [];
-      existing[sample.id] = {
-        key: issue.key,
-        outwardLinks: links.filter((l) => l.outwardIssue).map((l) => ({ type: l.type.name, key: l.outwardIssue.key })),
-        inwardLinks: links.filter((l) => l.inwardIssue).map((l) => ({ type: l.type.name, key: l.inwardIssue.key })),
-      };
+      existing[sample.id] = { key: issue.key, ...linksOf(issue.fields.issuelinks) };
     }
     nextPageToken = page.nextPageToken;
   } while (nextPageToken);
@@ -149,13 +144,9 @@ async function main() {
     }
   }
 
-  // Per the Jira REST spec, outwardIssue is the "from" issue: from blocks to.
+  // Direction rules are in linkRequest (scripts/lib/sample.mjs): "from blocks to".
   for (const l of plan.createLinks) {
-    await jira('POST', '/rest/api/3/issueLink', {
-      type: { name: l.type },
-      outwardIssue: { key: keys[l.from] },
-      inwardIssue: { key: keys[l.to] },
-    });
+    await jira('POST', '/rest/api/3/issueLink', linkRequest(l, keys));
     console.log(`Linked ${keys[l.from]} ${linkTypes.get(l.type).outward} ${keys[l.to]}`);
   }
   console.log('\nDone.');

@@ -44,6 +44,24 @@ export function toAdf(paragraphs, keys, note) {
   };
 }
 
+// Jira link direction. A link record names two issues, and each is labelled by the side it sits on:
+//   GET  /issue/X (issuelinks): an entry { outwardIssue: Y } reads "X <outward> Y" (X blocks Y);
+//                               an entry { inwardIssue: Y } reads "X <inward> Y" (X is blocked by Y).
+//   POST /issueLink: { inwardIssue: A, outwardIssue: B } creates "A <outward> B" (A blocks B), so that
+//                    GET /issue/A lists { outwardIssue: B }.
+// The two calls must be read the same way, or a re-run sees every directional link it made as reversed.
+export function linksOf(issuelinks = []) {
+  return {
+    outwardLinks: issuelinks.filter((l) => l.outwardIssue).map((l) => ({ type: l.type.name, key: l.outwardIssue.key })),
+    inwardLinks: issuelinks.filter((l) => l.inwardIssue).map((l) => ({ type: l.type.name, key: l.inwardIssue.key })),
+  };
+}
+
+// Request body that makes Jira store "<from> <outward> <to>", e.g. "from blocks to".
+export function linkRequest(link, keys) {
+  return { type: { name: link.type }, inwardIssue: { key: keys[link.from] }, outwardIssue: { key: keys[link.to] } };
+}
+
 // existing: { [sampleId]: { key, outwardLinks: [{ type, key }], inwardLinks: [{ type, key }] } }
 // linkTypes: Map of name -> { inward, outward } from /rest/api/3/issueLinkType
 export function buildPlan(dataset, { existing, issueTypes, linkTypes }) {

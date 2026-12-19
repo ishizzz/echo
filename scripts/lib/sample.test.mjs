@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { buildPlan, renderText, sampleLabel, toAdf, validateDataset } from './sample.mjs';
+import { buildPlan, linkRequest, linksOf, renderText, sampleLabel, toAdf, validateDataset } from './sample.mjs';
 
 const dataset = JSON.parse(await readFile(new URL('../../data/sample/release-readiness.json', import.meta.url), 'utf8'));
 const allTypes = new Set(['Epic', 'Story', 'Task', 'Bug']);
@@ -120,4 +120,95 @@ test('buildPlan reports missing issue and link types', () => {
   });
   assert.ok(plan.errors.some((e) => e.includes('Epic')));
   assert.ok(plan.errors.some((e) => e.includes('Blocks')));
+});
+
+// A stand-in for Jira's link storage, following the documented reading of GET issuelinks: on issue A, an
+// entry { outwardIssue: B } is labelled with the type's outward text ("A blocks B"). A POST body
+// { inwardIssue: A, outwardIssue: B } is stored as that same link.
+function fakeJira() {
+  const records = [];
+  return {
+    post: (body) => records.push({ type: body.type.name, a: body.inwardIssue.key, b: body.outwardIssue.key }),
+    issuelinks: (key) => [
+      ...records.filter((r) => r.a === key).map((r) => ({ type: { name: r.type }, outwardIssue: { key: r.b } })),
+      ...records.filter((r) => r.b === key).map((r) => ({ type: { name: r.type }, inwardIssue: { key: r.a } })),
+    ],
+    // How Jira shows the link on the "from" issue, e.g. "LARK-9 blocks LARK-30".
+    reads: (key, linkTypes) =>
+      records
+        .filter((r) => r.a === key || r.b === key)
+        .map((r) => (r.a === key ? `${key} ${linkTypes.get(r.type).outward} ${r.b}` : `${key} ${linkTypes.get(r.type).inward} ${r.a}`)),
+    count: () => records.length,
+  };
+}
+
+// Simulates one importer run: plan against what Jira reports, then create the planned issues and links.
+function importRun(data, jira, keys) {
+  const existing = Object.fromEntries(Object.entries(keys).map(([id, key]) => [id, { key, ...linksOf(jira.issuelinks(key)) }]));
+  const plan = buildPlan(data, { existing, issueTypes: new Set(data.issues.map((i) => i.type)), linkTypes: allLinks });
+  if (plan.errors.length) return plan;
+  plan.createIssues.forEach((id) => (keys[id] = `LARK-${id.slice(1)}`));
+  plan.createLinks.forEach((l) => jira.post(linkRequest(l, keys)));
+  return plan;
+}
+
+const demo = JSON.parse(await readFile(new URL('../../data/demo/release-2.4.json', import.meta.url), 'utf8'));
+const withFollowup = (d) => {
+  const { links = [], ...issue } = d.followup;
+  return { ...d, issues: [...d.issues, issue], links: [...d.links, ...links] };
+};
+
+test('linkRequest: a Blocks link is stored as "from blocks to"', () => {
+  const jira = fakeJira();
+  jira.post(linkRequest({ type: 'Blocks', from: 'R9', to: 'R30' }, { R9: 'LARK-9', R30: 'LARK-30' }));
+  assert.deepEqual(jira.reads('LARK-9', allLinks), ['LARK-9 blocks LARK-30']);
+  assert.deepEqual(jira.reads('LARK-30', allLinks), ['LARK-30 is blocked by LARK-9']);
+});
+
+test('linkRequest: a Relates link reads the same from either issue', () => {
+  const jira = fakeJira();
+  jira.post(linkRequest({ type: 'Relates', from: 'R3', to: 'R2' }, { R2: 'LARK-2', R3: 'LARK-3' }));
+  assert.deepEqual(jira.reads('LARK-3', allLinks), ['LARK-3 relates to LARK-2']);
+  assert.deepEqual(jira.reads('LARK-2', allLinks), ['LARK-2 relates to LARK-3']);
+});
+
+test('importer round trip: a repeated import finds every link it made and creates nothing', () => {
+  const jira = fakeJira();
+  const keys = {};
+  const first = importRun(demo, jira, keys);
+  assert.deepEqual(first.errors, []);
+  assert.equal(jira.count(), demo.links.length);
+  for (const l of demo.links.filter((x) => x.type === 'Blocks')) {
+    assert.ok(jira.reads(keys[l.from], allLinks).includes(`${keys[l.from]} blocks ${keys[l.to]}`));
+  }
+  const again = importRun(demo, jira, keys);
+  assert.deepEqual(again.errors, []);
+  assert.deepEqual([again.createIssues.length, again.createLinks.length, again.skipLinks.length], [0, 0, demo.links.length]);
+  assert.equal(jira.count(), demo.links.length);
+});
+
+test('importer round trip: the follow-up import adds only the follow-up issue and its links', () => {
+  const jira = fakeJira();
+  const keys = {};
+  importRun(demo, jira, keys);
+  const follow = importRun(withFollowup(demo), jira, keys);
+  assert.deepEqual(follow.errors, []);
+  assert.deepEqual(follow.createIssues, [demo.followup.id]);
+  assert.equal(follow.createLinks.length, (demo.followup.links ?? []).length);
+  assert.equal(follow.skipLinks.length, demo.links.length);
+  const after = importRun(withFollowup(demo), jira, keys);
+  assert.deepEqual([after.errors.length, after.createIssues.length, after.createLinks.length], [0, 0, 0]);
+});
+
+test('importer: links created by the old, reversed request are still reported, never skipped or duplicated', () => {
+  const jira = fakeJira();
+  const keys = Object.fromEntries(demo.issues.map((i) => [i.id, `LARK-${i.id.slice(1)}`]));
+  // The pre-fix importer sent outwardIssue = from, inwardIssue = to.
+  for (const l of demo.links) jira.post({ type: { name: l.type }, inwardIssue: { key: keys[l.to] }, outwardIssue: { key: keys[l.from] } });
+  const plan = importRun(demo, jira, keys);
+  const blocks = demo.links.filter((l) => l.type === 'Blocks');
+  assert.equal(plan.errors.length, blocks.length);
+  for (const l of blocks) assert.ok(plan.errors.some((e) => e.startsWith(`${keys[l.to]} already blocks ${keys[l.from]}`)));
+  assert.equal(plan.createLinks.filter((l) => l.type === 'Blocks').length, 0);
+  assert.equal(jira.count(), demo.links.length);
 });
