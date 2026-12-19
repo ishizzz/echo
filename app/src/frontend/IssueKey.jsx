@@ -24,7 +24,8 @@ const IssueKey = ({ issueKey, linkable, asButton = false }) => {
   if (asButton) {
     if (!linkable || !href) return null;
     return (
-      <LinkButton appearance="default" href={href}>
+      // Same URL as the inline key, opened in a new tab so the audit workspace stays as it is.
+      <LinkButton appearance="default" href={href} target="_blank">
         {`Open ${issueKey}`}
       </LinkButton>
     );
