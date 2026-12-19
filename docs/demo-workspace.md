@@ -1,0 +1,82 @@
+# Demo workspace: Larkspur Release 2.4
+
+A fictional B2B SaaS team (Larkspur) preparing Release 2.4. It has 30 issues across infrastructure, billing, authentication, data migration, frontend, and QA and release. Every issue is labeled `echo-demo` and ends with a fictional-data notice. No real systems, customers or test results are described.
+
+This dataset is separate from the development and evaluation sets (`data/eval`, `data/heldout`). It isn't used to tune the engine.
+
+| File | Purpose |
+|---|---|
+| `data/demo/release-2.4.json` | Source of truth: issues, links and the follow-up report |
+| `data/demo/release-2.4.csv` | For Jira's built-in CSV importer (no tokens or scripts) |
+| `data/demo/release-2.4-followup.txt` | Follow-up load test to add during the demo |
+| `scripts/export-demo-csv.mjs` | Regenerates the CSV and follow-up text (`--key` for another project key) |
+| `scripts/demo-audit.mjs` | Runs the rule-based audit locally (`--followup` to include the follow-up report) |
+
+## Option A: import with Jira's CSV importer (recommended for judges)
+
+You need to be a Jira admin on your own site. Echo never sees your credentials.
+
+1. **Create the project.** Create a new **company-managed** software project (Kanban) with the key **`LARK`**. Leave it empty.
+   - The issue keys written in the descriptions assume an empty project called `LARK`, so they come out as LARK-1 to LARK-30.
+   - For a different key, regenerate the files with `node scripts/export-demo-csv.mjs --key YOURKEY`.
+2. **Open the importer.** Go to **Settings → System → External system import → CSV** and upload `release-2.4.csv`.
+3. **Choose the destination.** Pick project **LARK**.
+4. **Map the columns:**
+
+   | Column | Map to |
+   |---|---|
+   | Issue Id | Issue Id |
+   | Parent Id | Parent |
+   | Issue Type | Issue Type |
+   | Summary | Summary |
+   | Description | Description |
+   | Priority | Priority |
+   | Status | Status |
+   | Labels (both columns) | Labels |
+   | Component | Component/s |
+   | Link Relates | Linked issues, "relates to" |
+   | Link Blocks | Linked issues, "blocks" |
+
+5. **Map unknown values.** When the importer asks about values it doesn't recognize, map statuses your workflow lacks to the nearest one (for example *In Review* to *In Progress*).
+6. **Run the import, then the audit.** Open **Apps → Echo**, choose **LARK**, and select **Run audit**.
+
+Not yet verified: this CSV path hasn't been tested on a fresh site. Check the parent and link mapping on the first import.
+
+## Option B: import script (your own API token, run locally)
+
+```bash
+export JIRA_SITE=your-site.atlassian.net JIRA_EMAIL=you@example.com JIRA_API_TOKEN=...
+node scripts/import-sample.mjs --project LARK --dataset data/demo/release-2.4.json
+node scripts/import-sample.mjs --project LARK --dataset data/demo/release-2.4.json --apply
+```
+
+- **Dry run by default.** The first command only prints the plan; `--apply` writes.
+- **Creates only.** The script never edits or deletes issues.
+- **Refuses projects with other issues.** It stops if the project contains anything that isn't from this dataset.
+- **Safe to re-run.** Issues already imported are matched by label and skipped.
+- **Best-effort fields.** Priority and status are applied where the project's screens and workflow allow; otherwise the issue is created without them.
+
+## The re-audit demo
+
+1. **Run the audit.** The 50,000-user capacity claim should be **Not verified**: the only platform load test (LARK-5) reached 30,000 users.
+2. **Add the follow-up evidence.** Create one Task in LARK using the summary and description from `release-2.4-followup.txt`, and link it as "relates to" LARK-30. Or run the script with `--followup --apply`.
+3. **Run the audit again.** Echo recomputes the verdict from the new evidence.
+
+See "Current audit results" below. In this dataset, step 1 does not yet behave as described.
+
+## Current audit results (rule-based engine, as committed)
+
+From `node scripts/demo-audit.mjs`. These are the actual engine outputs, not edited.
+
+| Claim | Verdict | Expected | Note |
+|---|---|---|---|
+| All 1,200,000 historical invoices migrated with zero discrepancies (LARK-7) | Contradicted | Contradicted | Correct. LARK-9 reconciliation found 15,780 mismatches |
+| Permissions v2 is fully backward compatible (LARK-14) | Disputed | Disputed | Correct. The security review in LARK-15 disagrees |
+| SSO verified for Okta, Azure AD and Google Workspace (LARK-30) | Supported | Supported | Correct. LARK-12: 36 of 36 checks passed |
+| Warehouse data is complete (LARK-16) | Unsupported | Unsupported | Correct. Nothing measures it |
+| Platform scales to 50,000 concurrent users (LARK-3, 23, 30) | **Supported** | Not verified | **Wrong.** It counts the marketing-site test in LARK-6 (80,000 users on static pages) as evidence |
+| Capacity estimate "roughly 50,000" (LARK-2) | Supported | Not verified | **Wrong**, for the same reason. It is also not grouped with the chain it starts |
+| "The new dashboard loads in under 2 seconds" (LARK-18) | not found | Contradicted (LCP 2.8 s in LARK-19) | The rule extractor doesn't recognize this sentence as a claim |
+| 3 ordinary sentences (LARK-27, 28, 29) | Unsupported | not a claim | Rule-extractor false positives |
+
+See `docs/known-limitations.md`.

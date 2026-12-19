@@ -1,0 +1,17 @@
+Follow-up validation evidence. Add this during the demo, then run the audit again. Expected key: LARK-31.
+
+Issue type: Task
+Summary: Load test results: platform validation run LT-24-07
+Priority: High
+Description:
+SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+Platform load test LT-24-07 on the perf-large environment, sized like production (12 application nodes, k6, 2.4 RC2 build), run for the capacity question in LARK-30.
+
+Ramped to 55,000 concurrent users over 15 minutes and held for 45 minutes. Peak load: 55,000 concurrent users. p95 latency 460 ms, p99 latency 1.1 seconds, error rate 0.3%.
+
+Acceptance criteria for this run: error rate below 1% and p95 latency below 500 ms at 50,000 concurrent users. Outcome: passed.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.
+
+Links: relates to LARK-30 and LARK-5

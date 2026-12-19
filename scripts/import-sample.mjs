@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Imports the synthetic sample dataset into a dedicated Jira test project.
+// Imports a synthetic dataset into a dedicated Jira test project. Creates issues and links only: it never
+// edits or deletes anything, and refuses a project that holds other issues.
 // Dry run by default. Pass --apply to write. Safe to re-run: issues are matched by label.
 //
 // Usage:
 //   JIRA_SITE=your-site.atlassian.net JIRA_EMAIL=you@example.com JIRA_API_TOKEN=... \
-//     node scripts/import-sample.mjs --project ECHO [--apply]
+//     node scripts/import-sample.mjs --project ECHO [--dataset data/demo/release-2.4.json] [--followup] [--apply]
+// --followup adds the dataset's follow-up report (after the main import), for the re-audit demo.
 
 import { readFile } from 'node:fs/promises';
 import { buildPlan, sampleLabel, toAdf, validateDataset } from './lib/sample.mjs';
 
-const DATASET = new URL('../data/sample/release-readiness.json', import.meta.url);
-
 const args = process.argv.slice(2);
+const DATASET = args.includes('--dataset') ? new URL(args[args.indexOf('--dataset') + 1], `file://${process.cwd()}/`) : new URL('../data/sample/release-readiness.json', import.meta.url);
 const apply = args.includes('--apply');
 const projectKey = args[args.indexOf('--project') + 1];
 const { JIRA_SITE, JIRA_EMAIL, JIRA_API_TOKEN } = process.env;
@@ -65,7 +66,12 @@ async function findExisting(dataset) {
 }
 
 async function main() {
-  const dataset = JSON.parse(await readFile(DATASET, 'utf8'));
+  const raw = JSON.parse(await readFile(DATASET, 'utf8'));
+  const follow = args.includes('--followup');
+  if (follow && !raw.followup) fail('This dataset has no follow-up report.');
+  const { links: followLinks = [], ...followIssue } = raw.followup ?? {};
+  const dataset = follow ? { ...raw, issues: [...raw.issues, followIssue], links: [...(raw.links ?? []), ...followLinks] } : raw;
+  if (follow && !args.includes('--apply')) console.log('Follow-up mode: only issues not yet in the project are created.');
   const problems = validateDataset(dataset);
   if (problems.length) fail(`Invalid dataset:\n  ${problems.join('\n  ')}`);
 
@@ -126,9 +132,21 @@ async function main() {
       labels: [dataset.label, sampleLabel(dataset, id)],
       ...(s.parent && { parent: { key: keys[s.parent] } }),
     };
-    const created = await jira('POST', '/rest/api/3/issue', { fields });
+    // Priority is optional: some projects don't have it on the create screen.
+    const created = await jira('POST', '/rest/api/3/issue', { fields: { ...fields, ...(s.priority && { priority: { name: s.priority } }) } }).catch((e) => {
+      if (e.status !== 400 || !/priority/i.test(e.message)) throw e;
+      console.log(`  (priority not settable in ${projectKey}; created without it)`);
+      return jira('POST', '/rest/api/3/issue', { fields });
+    });
     keys[id] = created.key;
     console.log(`Created ${created.key} (${id})`);
+    // Status, best effort: one transition straight to the named status, only on the issue just created.
+    if (s.status && !/^(to do|open|backlog)$/i.test(s.status)) {
+      const { transitions = [] } = await jira('GET', `/rest/api/3/issue/${created.key}/transitions`);
+      const t = transitions.find((x) => x.to?.name?.toLowerCase() === s.status.toLowerCase());
+      if (t) await jira('POST', `/rest/api/3/issue/${created.key}/transitions`, { transition: { id: t.id } });
+      else console.log(`  (no direct transition to "${s.status}" in this workflow; left in its initial status)`);
+    }
   }
 
   // Per the Jira REST spec, outwardIssue is the "from" issue: from blocks to.

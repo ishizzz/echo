@@ -1,0 +1,207 @@
+"Issue Id","Parent Id","Issue Type","Summary","Description","Priority","Status","Labels","Labels","Component","Link Relates","Link Relates","Link Blocks"
+"1","","Epic","Release 2.4 readiness","Everything that has to be true before we approve the Larkspur 2.4 production deployment on Jan 12.
+
+Owners: platform, billing, identity, data and web teams. Go/no-go review with the engineering manager on Jan 8.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","In Progress","echo-demo","echo-demo-r1","","","",""
+"2","1","Task","Capacity estimate for 2.4 launch traffic","Back-of-envelope estimate from single-node benchmarks on 2.3: with the planned 12-node cluster the platform should handle roughly 50,000 concurrent users.
+
+Assumes linear scaling across nodes and the 2.3 request mix. This is an extrapolation; we have not load tested a cluster of this size.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","Done","echo-demo","echo-demo-r2","Infrastructure","","",""
+"3","1","Story","Provision production cluster for 2.4 launch","Size production for the launch. The platform supports 50,000 concurrent users per the capacity estimate in LARK-2, so we provision 12 application nodes and drop the separate headroom pool.
+
+Acceptance criteria:
+
+- 12 application nodes in eu-west-1 and us-east-1
+
+- Autoscaling minimum set to 12, maximum 16
+
+- Runbook updated with the new node count
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","In Progress","echo-demo","echo-demo-r3","Infrastructure","2","",""
+"4","1","Task","Upgrade ingress controller to 1.11","Bump the ingress controller Helm chart to 1.11 to pick up the TLS session ticket fix.
+
+Roll out to staging first, then production in the Thursday maintenance window. Rollback: pin the chart back to 1.10.4.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Low","To Do","echo-demo","echo-demo-r4","Infrastructure","","",""
+"5","1","Task","Load test results: platform pre-release run LT-24-03","SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+Platform load test LT-24-03 on the perf environment (6 application nodes, k6, 45 minutes, 2.4 RC1 build).
+
+Peak load: 30,000 concurrent users. p95 latency 410 ms, p99 latency 890 ms, error rate 0.2%.
+
+Runs above 30,000 concurrent users were not executed because the perf environment is capped at 6 nodes.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","Done","echo-demo","echo-demo-r5","Infrastructure","","",""
+"6","1","Task","Marketing site launch-day load test","SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+Marketing site (static pages on the CDN) load test before the 2.4 announcement.
+
+Peak load: 80,000 concurrent users. p95 latency 95 ms. Error rate 0.0%.
+
+This covers the public website only. The Larkspur application was not part of this test.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Low","Done","echo-demo","echo-demo-r6","Frontend","","",""
+"7","1","Story","Migrate historical invoices to the new billing ledger","Move all historical invoices from the legacy billing database to the new double-entry ledger before 2.4, so finance can close December on one system.
+
+Migration finished on Dec 12. All 1,200,000 historical invoices were migrated with zero discrepancies.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","Done","echo-demo","echo-demo-r7","Billing","","",""
+"8","1","Task","Add idempotency keys to the payment webhook handler","The payment provider retries webhooks on timeouts, which occasionally double-applies a payment to an invoice.
+
+Store the provider event id as an idempotency key and ignore repeats within 72 hours.
+
+Acceptance criteria:
+
+- Replaying the same webhook twice applies the payment once
+
+- Duplicate events are logged at info level, not as errors
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","In Progress","echo-demo","echo-demo-r8","Billing","","","30"
+"9","1","Bug","Ledger reconciliation: invoice totals differ after migration","SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+Nightly reconciliation on Dec 14 compared invoice totals between the legacy database and the new ledger (see LARK-7).
+
+Result: 1,184,220 of 1,200,000 invoices matched. 15,780 invoices have total mismatches, mostly multi-currency invoices with tax-inclusive pricing.
+
+Finance has paused the December close until this is resolved.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Highest","To Do","echo-demo","echo-demo-r9","Billing","7","","30"
+"10","1","Story","Prorate charges for mid-cycle plan changes","Customers who upgrade mid-cycle are currently charged the full month.
+
+Acceptance criteria:
+
+- Upgrades are charged pro rata to the day
+
+- Downgrades take effect at the next renewal
+
+- Invoice line items show the proration period
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","To Do","echo-demo","echo-demo-r10","Billing","","",""
+"11","1","Story","SAML SSO for enterprise workspaces","Enterprise admins can require SAML single sign-on for their workspace.
+
+SAML SSO works with Okta, Azure AD and Google Workspace.
+
+Acceptance criteria:
+
+- Admin can upload IdP metadata
+
+- Users are provisioned just in time on first login
+
+- IdP groups map to Larkspur roles
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","Done","echo-demo","echo-demo-r11","Authentication","","",""
+"12","1","Task","SSO integration test results","SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+SAML SSO integration suite run on Dec 10 against Okta, Azure AD and Google Workspace test tenants (2.4 RC1 build), see LARK-11.
+
+SAML SSO checks: 36 of 36 passed (login, logout, just-in-time provisioning and group mapping for each provider).
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","Done","echo-demo","echo-demo-r12","Authentication","11","",""
+"13","1","Task","Rotate session token signing keys","Rotate the session token signing keys as part of the quarterly key rotation.
+
+Keep the previous key in the verification set for 24 hours so active sessions are not logged out.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","Done","echo-demo","echo-demo-r13","Authentication","","",""
+"14","1","Story","Role-based permissions v2","Replace the fixed Admin/Member/Viewer roles with configurable roles built from permission scopes.
+
+The new permission model is fully backward compatible with existing custom roles, so no customer migration is needed.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","In Review","echo-demo","echo-demo-r14","Authentication","","",""
+"15","1","Task","Security review: permissions v2","Reviewed the permissions v2 design and the scope mapping table in LARK-14.
+
+Permissions v2 is not backward compatible with existing custom roles that use the legacy billing.read scope: those roles lose access to invoices after the upgrade.
+
+Recommend a mapping for legacy scopes before 2.4 ships.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","In Progress","echo-demo","echo-demo-r15","Authentication","14","",""
+"16","1","Task","Backfill analytics events into the new warehouse","Copy analytics events from the legacy event store into the new warehouse so dashboards can switch over in 2.4.
+
+Backfill is chunked by month and can be resumed. Throughput is limited to avoid slowing the legacy store during business hours.
+
+Backfill finished on Dec 9. The warehouse data is complete and ready for the dashboard switch-over.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","Done","echo-demo","echo-demo-r16","Data migration","","","17"
+"17","1","Task","Drop legacy event tables after the retention window","After the warehouse has been the source of truth for 30 days, drop the legacy event tables and remove the dual-write path.
+
+Blocked until the dashboards switch over.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Low","To Do","echo-demo","echo-demo-r17","Data migration","","",""
+"18","1","Story","New dashboard: faster first load","Rebuild the workspace dashboard with server-rendered summary cards and lazy-loaded charts.
+
+The new dashboard loads in under 2 seconds.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","Done","echo-demo","echo-demo-r18","Frontend","","",""
+"19","1","Task","Dashboard performance check on staging","SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+Lighthouse run on staging for the new dashboard (mid-tier laptop profile, cold cache, 2.4 RC1), see LARK-18.
+
+Dashboard load: largest contentful paint 2.8 seconds, time to interactive 3.4 seconds.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","Done","echo-demo","echo-demo-r19","Frontend","18","",""
+"20","1","Bug","Date picker starts the week on Sunday for en-GB","With the browser locale set to en-GB the date picker in report filters starts the week on Sunday instead of Monday.
+
+Steps: set locale to en-GB, open Reports, open the date filter.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Low","To Do","echo-demo","echo-demo-r20","Frontend","","",""
+"21","1","Task","Accessibility pass on the billing settings page","Fix the issues from the December accessibility audit on billing settings.
+
+Acceptance criteria:
+
+- All form fields have visible labels
+
+- Focus order follows the visual order
+
+- Error messages are announced to screen readers
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","In Progress","echo-demo","echo-demo-r21","Frontend","","",""
+"22","1","Bug","Checkout returns 500 when the coupon code has a trailing space","Applying a coupon code with a trailing space returns HTTP 500 instead of trimming the input.
+
+Fixed by trimming coupon codes in the API layer. Added a regression test.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","Done","echo-demo","echo-demo-r22","Billing","","",""
+"23","1","Story","Update the enterprise scaling FAQ for 2.4","Customer-facing: add to the public enterprise FAQ and the sales one-pager: Larkspur 2.4 supports 50,000 concurrent users. Source: LARK-3.
+
+Sales has already shared this figure with two enterprise prospects in the renewal pipeline.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","Done","echo-demo","echo-demo-r23","QA and release","3","",""
+"24","1","Task","Regression suite run for 2.4 RC1","SYNTHETIC SAMPLE RESULT. Fictional report for the Echo demo; no real system was tested.
+
+Full regression suite on the 2.4 RC1 build in staging.
+
+Regression suite: 1,412 of 1,418 tests passed. The 6 failures are all in report export for very large workspaces and are tracked separately.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","High","Done","echo-demo","echo-demo-r24","QA and release","","",""
+"25","1","Bug","Report export times out for workspaces over 2 GB","Exports for workspaces larger than 2 GB time out after 120 seconds.
+
+Reproduced on staging with a 2.4 GB demo workspace. Smaller workspaces are not affected.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","In Progress","echo-demo","echo-demo-r25","Frontend","24","",""
+"26","1","Task","Set up staging smoke tests in CI","Run the smoke test pack against staging after every deploy and post the result to the release channel.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Low","Done","echo-demo","echo-demo-r26","QA and release","","",""
+"27","1","Task","Write 2.4 release notes","Draft customer-facing release notes covering SSO, permissions v2, the new dashboard and billing changes.
+
+Needs review from product marketing and support.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","To Do","echo-demo","echo-demo-r27","QA and release","","",""
+"28","1","Task","Clean up 2.3 feature flags","Remove flags that have been at 100% for more than 30 days: new-onboarding, invoice-pdf-v2, search-typeahead.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Low","To Do","echo-demo","echo-demo-r28","QA and release","","",""
+"29","1","Story","Webhook delivery dashboard for admins","Show admins the last 7 days of webhook deliveries, with status and retry history, so they can debug integrations without contacting support.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Medium","In Progress","echo-demo","echo-demo-r29","Billing","","",""
+"30","1","Task","Release 2.4 go/no-go checklist","Checklist for the Jan 8 go/no-go review. Each line links to its source.
+
+Capacity: verified. Platform scales to 50,000 concurrent users, see LARK-23.
+
+SSO: verified for Okta, Azure AD and Google Workspace, see LARK-12.
+
+Billing ledger migration: complete, see LARK-7.
+
+Permissions v2: backward compatible, see LARK-14.
+
+Regression suite: see LARK-24.
+
+Fictional demo data for Echo: Larkspur, its customers, people and test results are invented. Not real test evidence.","Highest","In Progress","echo-demo","echo-demo-r30","QA and release","23","5",""
