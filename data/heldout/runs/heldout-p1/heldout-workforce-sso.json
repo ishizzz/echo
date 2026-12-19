@@ -1,0 +1,540 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "WS-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "ok so plan is SSO for all internal tools by end of quarter",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "plan"
+            },
+            "about": {
+              "subject": "SSO rollout"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "fwiw SSO works w/ Okta and Azure AD already, we tried it last sprint",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "fwiw"
+            },
+            "about": {
+              "subject": "SSO"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2212,
+        "output_tokens": 296,
+        "total_tokens": 2508
+      },
+      "ms": 1814,
+      "attempts": 1,
+      "reservedUsd": 0.032508,
+      "chargedUsd": 0.007384,
+      "billing": "settled"
+    },
+    "WS-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "login svc should handle at least 5k concurrent users, napkin math from last yr's peak",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "5k",
+                "value": 5000,
+                "unit": "users",
+                "bound": "min",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "low",
+              "cue": "napkin math"
+            },
+            "about": {
+              "subject": "login service",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2187,
+        "output_tokens": 209,
+        "total_tokens": 2396
+      },
+      "ms": 1384,
+      "attempts": 1,
+      "reservedUsd": 0.032425999999999996,
+      "chargedUsd": 0.006464000000000001,
+      "billing": "settled"
+    },
+    "WS-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "HR portal onboarded.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "HR portal"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "per WS-1, SSO is fully compatible with Okta and Azure AD, verified.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "verified"
+            },
+            "about": {
+              "subject": "SSO"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "also MFA enrollment doesnt store TOTP secrets in plaintext",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "MFA enrollment"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2225,
+        "output_tokens": 395,
+        "total_tokens": 2620
+      },
+      "ms": 2319,
+      "attempts": 1,
+      "reservedUsd": 0.032554,
+      "chargedUsd": 0.008400000000000001,
+      "billing": "settled"
+    },
+    "WS-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "5,000 concurrent users is fine for login, see WS-2",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "5,000",
+                "value": 5000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "fine"
+            },
+            "about": {
+              "subject": "login",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2225,
+        "output_tokens": 673,
+        "total_tokens": 2898
+      },
+      "ms": 4449,
+      "attempts": 1,
+      "reservedUsd": 0.032608,
+      "chargedUsd": 0.011179999999999999,
+      "billing": "settled"
+    },
+    "WS-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "ran the IdP matrix in staging",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "IdP matrix",
+              "metric": "other",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Okta SAML: 30 of 30 checks passed",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "30",
+                "value": 30,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "Okta SAML",
+              "metric": "other",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Azure AD SAML: 0 of 12 checks passed, assertion signature rejected",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "0",
+                "value": 0,
+                "unit": "checks",
+                "strict": false
+              },
+              {
+                "number_text": "12",
+                "value": 12,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "Azure AD SAML",
+              "metric": "other",
+              "scope": "staging"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2225,
+        "output_tokens": 503,
+        "total_tokens": 2728
+      },
+      "ms": 2754,
+      "attempts": 1,
+      "reservedUsd": 0.032524000000000004,
+      "chargedUsd": 0.009479999999999999,
+      "billing": "settled"
+    },
+    "WS-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "staging env, 3 runs @ 5,000 concurrent users",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "5,000",
+                "value": 5000,
+                "unit": "users",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "login load test",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "run 2 timed out, rerun passed; error rate 0.2% on the passing runs",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "0.2%",
+                "value": 0.2,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "recovered",
+            "about": {
+              "subject": "login load test",
+              "metric": "error rate",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "pw reset email p95 was 900 ms during the test",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "900",
+                "value": 900,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "password reset email",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2225,
+        "output_tokens": 508,
+        "total_tokens": 2733
+      },
+      "ms": 2756,
+      "attempts": 1,
+      "reservedUsd": 0.032558000000000004,
+      "chargedUsd": 0.00953,
+      "billing": "settled"
+    },
+    "WS-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "plaintext secret checks: 214 of 214 passed, TOTP secrets encrypted at rest",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "214",
+                "value": 214,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "passed"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "TOTP secret storage",
+              "metric": "other",
+              "scope": "test environment"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2210,
+        "output_tokens": 220,
+        "total_tokens": 2430
+      },
+      "ms": 1450,
+      "attempts": 1,
+      "reservedUsd": 0.032490000000000005,
+      "chargedUsd": 0.006620000000000001,
+      "billing": "settled"
+    },
+    "WS-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "summary",
+            "quote": "Brief login outage 11/30",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "login service",
+              "metric": "availability"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "login 503s for ~6 min, root cause expired signing cert",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "~"
+            },
+            "about": {
+              "subject": "login service",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "cert rotation is now automated",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "cert rotation",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2237,
+        "output_tokens": 813,
+        "total_tokens": 3050
+      },
+      "ms": 5267,
+      "attempts": 1,
+      "reservedUsd": 0.032724,
+      "chargedUsd": 0.012604,
+      "billing": "settled"
+    }
+  }
+}

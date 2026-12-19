@@ -1,0 +1,577 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "RS-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Goal: move recommendation inference from the Flask prototype to Triton.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Goal"
+            },
+            "about": {
+              "subject": "recommendation inference"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Inference p99 latency is under 80 ms at production traffic.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "80",
+                "value": 80,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "inference",
+              "metric": "latency",
+              "statistic": "p99",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "SLO: 99.9% availability for the inference endpoint must hold from launch.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "99.9%",
+                "value": 99.9,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "must"
+            },
+            "about": {
+              "subject": "inference endpoint",
+              "metric": "availability"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2235,
+        "output_tokens": 478,
+        "total_tokens": 2713
+      },
+      "ms": 2629,
+      "attempts": 1,
+      "reservedUsd": 0.0327,
+      "chargedUsd": 0.009250000000000001,
+      "billing": "settled"
+    },
+    "RS-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Ranking model v7 improves click-through rate by 4 percent, per the offline analysis in RS-5.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "4",
+                "value": 4,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "per"
+            },
+            "about": {
+              "subject": "Ranking model v7",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2199,
+        "output_tokens": 216,
+        "total_tokens": 2415
+      },
+      "ms": 1530,
+      "attempts": 1,
+      "reservedUsd": 0.032444,
+      "chargedUsd": 0.006558,
+      "billing": "settled"
+    },
+    "RS-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The model server supports weighted A/B traffic splitting between model versions.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "model server"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2184,
+        "output_tokens": 163,
+        "total_tokens": 2347
+      },
+      "ms": 1249,
+      "attempts": 1,
+      "reservedUsd": 0.032414,
+      "chargedUsd": 0.005998,
+      "billing": "settled"
+    },
+    "RS-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "As stated in RS-1, 99th percentile inference stays below eighty ms.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "stays"
+            },
+            "about": {
+              "subject": "inference",
+              "metric": "latency",
+              "statistic": "p99"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Plan for 6 GPU replicas per region.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "GPU replicas",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2202,
+        "output_tokens": 281,
+        "total_tokens": 2483
+      },
+      "ms": 1714,
+      "attempts": 1,
+      "reservedUsd": 0.032444,
+      "chargedUsd": 0.007214,
+      "billing": "settled"
+    },
+    "RS-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "The v7 click-through uplift of 4% referenced in RS-2 is the working assumption for this analysis.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "4%",
+                "value": 4,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "working assumption"
+            },
+            "about": {
+              "subject": "v7 click-through uplift",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "No online experiment has been run.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "online experiment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data",
+              "metric": "coverage"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2213,
+        "output_tokens": 531,
+        "total_tokens": 2744
+      },
+      "ms": 2782,
+      "attempts": 1,
+      "reservedUsd": 0.032526,
+      "chargedUsd": 0.009736000000000002,
+      "billing": "settled"
+    },
+    "RS-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Environment: staging, 1 replica, synthetic requests.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Triton benchmark",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Measured p50 inference latency: 41 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "41",
+                "value": 41,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "Measured"
+            },
+            "about": {
+              "subject": "Triton inference",
+              "metric": "latency",
+              "statistic": "p50",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Feature store p99 lookup latency: 120 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "120",
+                "value": 120,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "feature store",
+              "metric": "latency",
+              "statistic": "p99",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "p99 inference latency was not captured in this run.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "not captured"
+            },
+            "about": {
+              "subject": "Triton inference",
+              "metric": "latency",
+              "statistic": "p99",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2240,
+        "output_tokens": 792,
+        "total_tokens": 3032
+      },
+      "ms": 3930,
+      "attempts": 1,
+      "reservedUsd": 0.032634,
+      "chargedUsd": 0.0124,
+      "billing": "settled"
+    },
+    "RS-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Ranking v7 CTR gain of 4% is verified (see RS-2, RS-5).",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "4%",
+                "value": 4,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "verified"
+            },
+            "about": {
+              "subject": "Ranking v7 CTR",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2239,
+        "output_tokens": 216,
+        "total_tokens": 2455
+      },
+      "ms": 1470,
+      "attempts": 1,
+      "reservedUsd": 0.032670000000000005,
+      "chargedUsd": 0.006638,
+      "billing": "settled"
+    },
+    "RS-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Traffic split integration suite: 200 of 200 checks passed; observed split stayed close to configured weights.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "200",
+                "value": 200,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "passed"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "traffic split integration suite",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2192,
+        "output_tokens": 428,
+        "total_tokens": 2620
+      },
+      "ms": 2558,
+      "attempts": 1,
+      "reservedUsd": 0.032488,
+      "chargedUsd": 0.008664,
+      "billing": "settled"
+    }
+  }
+}

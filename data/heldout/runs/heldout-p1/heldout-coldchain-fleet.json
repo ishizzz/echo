@@ -1,0 +1,582 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "CF-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "OTA success (est.) | ~98% of devices per wave",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "98%",
+                "value": 98,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "est."
+            },
+            "about": {
+              "subject": "OTA update",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Target | firmware 4.2 on whole fleet by end of Q3",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "firmware 4.2 rollout",
+              "metric": "coverage"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2231,
+        "output_tokens": 694,
+        "total_tokens": 2925
+      },
+      "ms": 4619,
+      "attempts": 1,
+      "reservedUsd": 0.032552000000000005,
+      "chargedUsd": 0.011401999999999999,
+      "billing": "settled"
+    },
+    "CF-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "LoRaWAN 1.0.4 | compatible, per radio review in CF-4",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "per radio review"
+            },
+            "about": {
+              "subject": "LoRaWAN 1.0.4",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2202,
+        "output_tokens": 476,
+        "total_tokens": 2678
+      },
+      "ms": 3406,
+      "attempts": 1,
+      "reservedUsd": 0.032388,
+      "chargedUsd": 0.009164,
+      "billing": "settled"
+    },
+    "CF-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "OTA success rate | 98% (verified, see CF-1)",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "98%",
+                "value": 98,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "verified"
+            },
+            "about": {
+              "subject": "OTA",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Ingest capacity | 10k rps sustained at the gateway tier",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "10k",
+                "value": 10000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "sustained"
+            },
+            "about": {
+              "subject": "gateway tier ingest",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not real test evidence"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2210,
+        "output_tokens": 484,
+        "total_tokens": 2694
+      },
+      "ms": 2720,
+      "attempts": 1,
+      "reservedUsd": 0.032476000000000005,
+      "chargedUsd": 0.009260000000000001,
+      "billing": "settled"
+    },
+    "CF-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "LoRaWAN 1.0.4 support | confirmed, as documented in CF-2",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "confirmed"
+            },
+            "about": {
+              "subject": "LoRaWAN 1.0.4 support"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Bench testing | not run (no test devices yet)",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "not run"
+            },
+            "about": {
+              "subject": "Bench testing"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2210,
+        "output_tokens": 299,
+        "total_tokens": 2509
+      },
+      "ms": 1784,
+      "attempts": 1,
+      "reservedUsd": 0.032472,
+      "chargedUsd": 0.00741,
+      "billing": "settled"
+    },
+    "CF-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Devices targeted | 3,100",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Wave 3 OTA",
+              "metric": "other",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "OTA success | 91% (2,821 of 3,100)",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "91%",
+                "value": 91,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Wave 3 OTA",
+              "metric": "availability",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Failure mode | bootloader checksum mismatch on rev B boards",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "rev B boards bootloader",
+              "metric": "error rate",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2234,
+        "output_tokens": 1087,
+        "total_tokens": 3321
+      },
+      "ms": 6838,
+      "attempts": 1,
+      "reservedUsd": 0.032556,
+      "chargedUsd": 0.015338000000000001,
+      "billing": "settled"
+    },
+    "CF-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Setup | single node, 6 h soak",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "ingest soak test",
+              "scope": "single node"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Sustained throughput | 4,000 rps, 0 errors",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "4,000",
+                "value": 4000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "ingest",
+              "metric": "throughput",
+              "scope": "single node"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Broker CPU | 62% avg",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "62%",
+                "value": 62,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "broker",
+              "metric": "cpu",
+              "statistic": "avg",
+              "scope": "single node"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not covered | load above 4k rps was not run",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [
+              {
+                "number_text": "4k",
+                "value": 4000,
+                "unit": "rps",
+                "bound": "min",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "ingest soak test",
+              "metric": "throughput"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2224,
+        "output_tokens": 601,
+        "total_tokens": 2825
+      },
+      "ms": 3195,
+      "attempts": 1,
+      "reservedUsd": 0.032522,
+      "chargedUsd": 0.010457999999999999,
+      "billing": "settled"
+    },
+    "CF-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Capacity | ten thousand rps ingest headroom, per CF-3",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "ten thousand",
+                "value": 10000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium"
+            },
+            "about": {
+              "subject": "ingest",
+              "metric": "throughput"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2214,
+        "output_tokens": 708,
+        "total_tokens": 2922
+      },
+      "ms": 4634,
+      "attempts": 1,
+      "reservedUsd": 0.032594,
+      "chargedUsd": 0.011508000000000001,
+      "billing": "settled"
+    },
+    "CF-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Symptom | timestamps drift ~4 s/day on rev B",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "~"
+            },
+            "about": {
+              "subject": "rev B gateway timestamps",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "NTP sync success | 99.2% of gateways",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "99.2",
+                "value": 99.2,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "gateway NTP sync",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2201,
+        "output_tokens": 438,
+        "total_tokens": 2639
+      },
+      "ms": 2451,
+      "attempts": 1,
+      "reservedUsd": 0.03241,
+      "chargedUsd": 0.008782,
+      "billing": "settled"
+    }
+  }
+}

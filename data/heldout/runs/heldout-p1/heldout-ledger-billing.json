@@ -1,0 +1,581 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "LB-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Objective: replace the legacy invoicing monolith with the Ledger service before fiscal year close.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Ledger service"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "The new engine produces invoice totals identical to the legacy system for every account.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "identical"
+            },
+            "about": {
+              "subject": "new invoicing engine",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Requirement: the monthly invoice run must finish by 06:00 UTC on the first business day.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "must"
+            },
+            "about": {
+              "subject": "monthly invoice run",
+              "metric": "latency"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2256,
+        "output_tokens": 424,
+        "total_tokens": 2680
+      },
+      "ms": 2337,
+      "attempts": 1,
+      "reservedUsd": 0.032822000000000004,
+      "chargedUsd": 0.008752000000000001,
+      "billing": "settled"
+    },
+    "LB-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Assessment: per the analysis in LB-4, moving retries to the new processor will bring the payment failure rate below 2 percent.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2",
+                "value": 2,
+                "unit": "percent",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "will"
+            },
+            "about": {
+              "subject": "payment retries processor",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2204,
+        "output_tokens": 435,
+        "total_tokens": 2639
+      },
+      "ms": 2362,
+      "attempts": 1,
+      "reservedUsd": 0.03253,
+      "chargedUsd": 0.008757999999999998,
+      "billing": "settled"
+    },
+    "LB-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Finding: tax calculation averages under 150 ms per request, based on the vendor's published figures.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "150",
+                "value": 150,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "averages"
+            },
+            "about": {
+              "subject": "tax calculation",
+              "metric": "latency",
+              "statistic": "avg"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2190,
+        "output_tokens": 213,
+        "total_tokens": 2403
+      },
+      "ms": 1455,
+      "attempts": 1,
+      "reservedUsd": 0.032456,
+      "chargedUsd": 0.006510000000000001,
+      "billing": "settled"
+    },
+    "LB-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Summary: as established in LB-2, a payment failure rate under two percent is expected after the switch.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "two percent",
+                "value": 2,
+                "unit": "percent",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "expected"
+            },
+            "about": {
+              "subject": "payment failure rate",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "No production traffic has been routed to the new processor yet.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "No"
+            },
+            "about": {
+              "subject": "new processor",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "synthetic sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2209,
+        "output_tokens": 787,
+        "total_tokens": 2996
+      },
+      "ms": 4818,
+      "attempts": 1,
+      "reservedUsd": 0.032588,
+      "chargedUsd": 0.012288,
+      "billing": "settled"
+    },
+    "LB-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Conclusion 1: a payment failure rate below 2% is confirmed by LB-2 and LB-4.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2%",
+                "value": 2,
+                "unit": "percent",
+                "bound": "max",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "confirmed"
+            },
+            "about": {
+              "subject": "payment failure rate",
+              "metric": "error rate"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Conclusion 2: invoice parity with legacy is complete, as stated in LB-1.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "complete"
+            },
+            "about": {
+              "subject": "invoice parity with legacy"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Not"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2224,
+        "output_tokens": 470,
+        "total_tokens": 2694
+      },
+      "ms": 2489,
+      "attempts": 1,
+      "reservedUsd": 0.03256,
+      "chargedUsd": 0.009148,
+      "billing": "settled"
+    },
+    "LB-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Method: October invoices were generated in both systems for 4,000 accounts and totals compared.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "4,000",
+                "value": 4000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "October invoices"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Result: 12 mismatches found out of 4,000 records, all on mid-cycle plan changes.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "12",
+                "value": 12,
+                "unit": "records",
+                "strict": false
+              },
+              {
+                "number_text": "4,000",
+                "value": 4000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "parallel run reconciliation"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2228,
+        "output_tokens": 403,
+        "total_tokens": 2631
+      },
+      "ms": 2206,
+      "attempts": 1,
+      "reservedUsd": 0.032638,
+      "chargedUsd": 0.008486,
+      "billing": "settled"
+    },
+    "LB-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Observation window: 7 days of production traffic.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "production traffic",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Tax calculation average latency measured at 112 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "112",
+                "value": 112,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "Tax calculation",
+              "metric": "latency",
+              "statistic": "avg",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Invoice PDF rendering p99 measured at 340 ms in the same window.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "340",
+                "value": 340,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "Invoice PDF rendering",
+              "metric": "latency",
+              "statistic": "p99",
+              "scope": "production"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo. Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2226,
+        "output_tokens": 591,
+        "total_tokens": 2817
+      },
+      "ms": 3024,
+      "attempts": 1,
+      "reservedUsd": 0.03261,
+      "chargedUsd": 0.010362,
+      "billing": "settled"
+    },
+    "LB-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "limitation",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2234,
+        "output_tokens": 605,
+        "total_tokens": 2839
+      },
+      "ms": 4556,
+      "attempts": 1,
+      "reservedUsd": 0.032662000000000004,
+      "chargedUsd": 0.010518,
+      "billing": "settled"
+    }
+  }
+}

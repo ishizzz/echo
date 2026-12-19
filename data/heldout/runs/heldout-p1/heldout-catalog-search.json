@@ -1,0 +1,556 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "CS-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Expected: p95 query latency under 300 ms at 1,000 rps",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "300",
+                "value": 300,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              },
+              {
+                "number_text": "1,000",
+                "value": 1000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "Expected"
+            },
+            "about": {
+              "subject": "catalog search query",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "- Must be live for all storefronts by Q3",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "Must"
+            },
+            "about": {
+              "subject": "catalog search v2",
+              "metric": "availability"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2221,
+        "output_tokens": 353,
+        "total_tokens": 2574
+      },
+      "ms": 2160,
+      "attempts": 1,
+      "reservedUsd": 0.032562,
+      "chargedUsd": 0.007972,
+      "billing": "settled"
+    },
+    "CS-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Fuzzy matching supports German and Spanish queries",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "supports"
+            },
+            "about": {
+              "subject": "Fuzzy matching"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2204,
+        "output_tokens": 169,
+        "total_tokens": 2373
+      },
+      "ms": 1362,
+      "attempts": 1,
+      "reservedUsd": 0.03248,
+      "chargedUsd": 0.006097999999999999,
+      "billing": "settled"
+    },
+    "CS-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Index holds the full catalog of 8,000,000 records",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8,000,000",
+                "value": 8000000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Index"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "- Per CS-1, p95 stays below 300 ms at 1k rps",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "300",
+                "value": 300,
+                "unit": "ms",
+                "bound": "max",
+                "strict": true
+              },
+              {
+                "number_text": "1k",
+                "value": 1000,
+                "unit": "rps",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Index",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2205,
+        "output_tokens": 381,
+        "total_tokens": 2586
+      },
+      "ms": 2025,
+      "attempts": 1,
+      "reservedUsd": 0.032444,
+      "chargedUsd": 0.00822,
+      "billing": "settled"
+    },
+    "CS-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Autocomplete suggestions p95 measured at 95 ms in staging",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "95",
+                "value": 95,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "autocomplete suggestions",
+              "metric": "latency",
+              "statistic": "p95",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "- Limit suggestions to 8 per query",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "autocomplete suggestions",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2191,
+        "output_tokens": 323,
+        "total_tokens": 2514
+      },
+      "ms": 1871,
+      "attempts": 1,
+      "reservedUsd": 0.032425999999999996,
+      "chargedUsd": 0.007611999999999999,
+      "billing": "settled"
+    },
+    "CS-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Reviewer opinion: fuzzy matching does not support German in any meaningful way, since compound words are never split",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "medium",
+              "cue": "opinion"
+            },
+            "about": {
+              "subject": "fuzzy matching",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "- No test queries were run yet",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "German test queries",
+              "metric": "coverage"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2207,
+        "output_tokens": 287,
+        "total_tokens": 2494
+      },
+      "ms": 1711,
+      "attempts": 1,
+      "reservedUsd": 0.032566,
+      "chargedUsd": 0.0072840000000000005,
+      "billing": "settled"
+    },
+    "CS-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Tool: k6, staging cluster, 10 min",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "search load test",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "- Sustained 400 rps: p95 = 270 ms, p99 = 410 ms",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "400",
+                "value": 400,
+                "unit": "rps",
+                "strict": false
+              },
+              {
+                "number_text": "270",
+                "value": 270,
+                "unit": "ms",
+                "strict": false
+              },
+              {
+                "number_text": "410",
+                "value": 410,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "search",
+              "metric": "latency",
+              "statistic": "p95",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "- Load above 400 rps was not run (cluster quota)",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [
+              {
+                "number_text": "400",
+                "value": 400,
+                "unit": "rps",
+                "bound": "min",
+                "strict": true
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "search load test",
+              "metric": "throughput",
+              "scope": "staging"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "assertion",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2230,
+        "output_tokens": 737,
+        "total_tokens": 2967
+      },
+      "ms": 3690,
+      "attempts": 1,
+      "reservedUsd": 0.03253,
+      "chargedUsd": 0.01183,
+      "billing": "settled"
+    },
+    "CS-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "- Full reindex completed: 8,214,000 records indexed, 0 errors",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8,214,000",
+                "value": 8214000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "completed"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "full reindex job"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2185,
+        "output_tokens": 418,
+        "total_tokens": 2603
+      },
+      "ms": 2539,
+      "attempts": 1,
+      "reservedUsd": 0.032364000000000004,
+      "chargedUsd": 0.00855,
+      "billing": "settled"
+    },
+    "CS-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Index covers 8 million records (see CS-3)",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "8 million",
+                "value": 8000000,
+                "unit": "records",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Search index",
+              "metric": "coverage"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2239,
+        "output_tokens": 485,
+        "total_tokens": 2724
+      },
+      "ms": 3524,
+      "attempts": 1,
+      "reservedUsd": 0.032708,
+      "chargedUsd": 0.009328,
+      "billing": "settled"
+    }
+  }
+}

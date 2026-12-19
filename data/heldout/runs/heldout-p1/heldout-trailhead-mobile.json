@@ -1,0 +1,642 @@
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "extract-v2",
+  "issues": {
+    "TM-1": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Target: crash-free sessions must stay at or above 99.5% through launch.",
+            "kind": "target",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "99.5%",
+                "value": 99.5,
+                "unit": "percent",
+                "bound": "min",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "must"
+            },
+            "about": {
+              "subject": "crash-free sessions",
+              "metric": "availability"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Cold start is probably around 1800 ms on mid-range Android after the lazy-init change.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "1800 ms",
+                "value": 1800,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "low",
+              "cue": "probably"
+            },
+            "about": {
+              "subject": "Android cold start",
+              "metric": "latency"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data",
+              "metric": "other"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2247,
+        "output_tokens": 581,
+        "total_tokens": 2828
+      },
+      "ms": 3164,
+      "attempts": 1,
+      "reservedUsd": 0.0327,
+      "chargedUsd": 0.010304,
+      "billing": "settled"
+    },
+    "TM-2": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Users can download trail regions for use without signal.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "offline map packs"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Offline mode works on iOS 15 and later.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "works"
+            },
+            "about": {
+              "subject": "offline mode"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Current crash-free session rate is 99.5% per the last release notes.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "99.5",
+                "value": 99.5,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "per the last release notes"
+            },
+            "about": {
+              "subject": "crash-free session rate",
+              "metric": "availability"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2213,
+        "output_tokens": 432,
+        "total_tokens": 2645
+      },
+      "ms": 2363,
+      "attempts": 1,
+      "reservedUsd": 0.03258,
+      "chargedUsd": 0.008746,
+      "billing": "settled"
+    },
+    "TM-3": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Deferred analytics + maps SDK init until first frame.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "analytics and maps SDK init"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Per TM-1, cold start is now ~1.8k ms on mid-range devices.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "1.8k",
+                "value": 1800,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "medium",
+              "cue": "~"
+            },
+            "about": {
+              "subject": "app cold start",
+              "metric": "latency"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2214,
+        "output_tokens": 329,
+        "total_tokens": 2543
+      },
+      "ms": 1943,
+      "attempts": 1,
+      "reservedUsd": 0.032484,
+      "chargedUsd": 0.007718,
+      "billing": "settled"
+    },
+    "TM-4": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Startup: cold start verified at 1,800 ms (see TM-3).",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "1,800",
+                "value": 1800,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "verified"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "cold start",
+              "metric": "latency"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Stability: ninety-nine point five percent crash-free sessions, unchanged from 2.9 (TM-2).",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "crash-free sessions",
+              "metric": "availability"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2222,
+        "output_tokens": 341,
+        "total_tokens": 2563
+      },
+      "ms": 2010,
+      "attempts": 1,
+      "reservedUsd": 0.032544000000000003,
+      "chargedUsd": 0.007854,
+      "billing": "settled"
+    },
+    "TM-5": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Repro: Galaxy A14, Android 13.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Android app"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Resume app after region download completes -> crash.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "outcome": "fail",
+            "about": {
+              "subject": "Android app resume"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Firebase dashboard: crash-free users 99.7% over the last 7 days.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "99.7%",
+                "value": 99.7,
+                "unit": "percent",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Android app",
+              "metric": "availability"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Fix merged for 3.0.1.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "crash fix"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Synthetic sample data for evaluating Echo.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "issue data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2239,
+        "output_tokens": 738,
+        "total_tokens": 2977
+      },
+      "ms": 3708,
+      "attempts": 1,
+      "reservedUsd": 0.032646,
+      "chargedUsd": 0.011858,
+      "billing": "settled"
+    },
+    "TM-6": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Cold start p95 measured at 2,900 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,900",
+                "value": 2900,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "measured"
+            },
+            "about": {
+              "subject": "Galaxy A14 cold start",
+              "metric": "latency",
+              "statistic": "p95"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Median across the 20 launches was 2,450 ms.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "2,450",
+                "value": 2450,
+                "unit": "ms",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "Galaxy A14 cold start",
+              "metric": "latency",
+              "statistic": "median"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Low-end Android Go devices were not tested.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high",
+              "cue": "not tested"
+            },
+            "about": {
+              "subject": "Low-end Android Go devices"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2249,
+        "output_tokens": 478,
+        "total_tokens": 2727
+      },
+      "ms": 2578,
+      "attempts": 1,
+      "reservedUsd": 0.03265,
+      "chargedUsd": 0.009278000000000002,
+      "billing": "settled"
+    },
+    "TM-7": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "description",
+            "quote": "Offline regression suite on iOS 15.8 and iOS 17.2 physical devices: 48 of 48 checks passed.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "48",
+                "value": 48,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "passed"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "iOS offline regression suite",
+              "metric": "coverage",
+              "scope": "test environment"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Android 12 offline suite: 40 of 40 checks passed.",
+            "kind": "measurement",
+            "polarity": "affirmed",
+            "quantities": [
+              {
+                "number_text": "40",
+                "value": 40,
+                "unit": "checks",
+                "strict": false
+              }
+            ],
+            "certainty": {
+              "level": "high",
+              "cue": "passed"
+            },
+            "outcome": "pass",
+            "about": {
+              "subject": "Android offline suite",
+              "metric": "coverage",
+              "scope": "test environment"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2219,
+        "output_tokens": 391,
+        "total_tokens": 2610
+      },
+      "ms": 2149,
+      "attempts": 1,
+      "reservedUsd": 0.032542,
+      "chargedUsd": 0.008348000000000001,
+      "billing": "settled"
+    },
+    "TM-8": {
+      "model": "claude-sonnet-5-5",
+      "promptVersion": "extract-v2",
+      "args": {
+        "statements": [
+          {
+            "field": "summary",
+            "quote": "Store review escalation: offline maps blank",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium"
+            },
+            "about": {
+              "subject": "offline maps",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Maps go blank offline.",
+            "kind": "assertion",
+            "polarity": "affirmed",
+            "quantities": [],
+            "certainty": {
+              "level": "medium"
+            },
+            "about": {
+              "subject": "offline maps",
+              "metric": "other"
+            }
+          },
+          {
+            "field": "description",
+            "quote": "Not real test evidence.",
+            "kind": "limitation",
+            "polarity": "negated",
+            "quantities": [],
+            "certainty": {
+              "level": "high"
+            },
+            "about": {
+              "subject": "synthetic sample data"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "finish_reason": "tool_use",
+        "content": [],
+        "tool_calls": [
+          "record_statements"
+        ]
+      },
+      "error": null,
+      "usage": {
+        "input_tokens": 2241,
+        "output_tokens": 709,
+        "total_tokens": 2950
+      },
+      "ms": 4163,
+      "attempts": 1,
+      "reservedUsd": 0.032724,
+      "chargedUsd": 0.011571999999999999,
+      "billing": "settled"
+    }
+  }
+}
