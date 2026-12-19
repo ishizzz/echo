@@ -76,9 +76,12 @@ const LiveIssues = ({ openDemo }) => {
               setAiResult(null);
             }}
           />
-          <LoadingButton appearance="primary" isLoading={auditing} isDisabled={!selected} onClick={runAudit}>
-            Run audit
-          </LoadingButton>
+          {/* Once a project is audited, Re-audit in the workspace runs it again; choosing another project brings this back. */}
+          {!audit && (
+            <LoadingButton appearance="primary" isLoading={auditing} isDisabled={!selected} onClick={runAudit}>
+              Run audit
+            </LoadingButton>
+          )}
           {projects.length === 0 && <Text>No projects visible to you.</Text>}
         </Inline>
       )}

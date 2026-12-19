@@ -104,7 +104,7 @@ const withIssues = async (payload, fn) => {
 
 // Everyone but the developer sees one plain explanation instead of the internal gate reason.
 export const AI_UNAVAILABLE =
-  'AI-enhanced audit is not available on this installation, so no issue text is sent to a model. This audit uses the rule-based engine, which recognizes fewer kinds of claim wording than AI extraction and may miss some claims. To see AI extraction, open Explore demo.';
+  'AI-enhanced audit is off on this installation, so no issue text is sent to a model. Rule-based extraction may miss claims that AI would find; Explore demo shows AI extraction.';
 const aiReason = (context, reason) => (isDeveloper(context) ? reason : AI_UNAVAILABLE);
 
 resolver.define('aiAuditEstimate', ({ payload, context }) =>

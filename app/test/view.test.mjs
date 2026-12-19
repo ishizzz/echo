@@ -121,3 +121,32 @@ test('recorded demo keys are not linkable; live audits are', () => {
   assert.equal(recordedAudit('release-readiness').view.linkable, false);
   assert.equal(view('release-readiness').linkable, true);
 });
+
+// Stage 4 polish: display rules only; verdicts come from the engine unchanged.
+test('Larkspur display: order, scoped wording, deciding vs earlier evidence and no implied links', async () => {
+  const { demoAudit } = await import('../../scripts/demo-audit.mjs');
+  const before = demoAudit().view;
+  const order = before.findings.map((f) => f.status);
+  const capacity = before.findings.findIndex((f) => /^Capacity: verified/.test(f.text));
+  // Contradicted and disputed first, then the confident-but-unproven capacity claim, above plain unsupported ones.
+  assert.deepEqual(order.slice(0, 2), ['contradicted', 'disputed']);
+  assert.ok(before.findings[capacity].gap);
+  assert.ok(before.findings.slice(capacity + 1).every((f) => !f.gap || f.status === 'supported'));
+  assert.ok(capacity < order.indexOf('unsupported'));
+  const f = before.findings[capacity];
+  assert.equal(f.task.summary, 'Validate: Platform scales to 50,000 concurrent users');
+  assert.equal(f.task.target, 'LARK-30');
+  // p95/p99 describe latency, not a user count; the quote itself is unchanged.
+  const lark5 = f.graph.find((n) => n.key === 'LARK-5');
+  assert.doesNotMatch(lark5.reasonText, /p95|p99|statistic/);
+  assert.match(lark5.quote, /p95 latency 410 ms/);
+
+  const after = demoAudit({ followup: true }).view.findings.find((x) => /^Capacity: verified/.test(x.text));
+  assert.equal(after.comparison.reading, 'Measured 55,000 users, meets the claimed threshold.');
+  const ev = after.graph.filter((n) => n.role === 'evidence');
+  assert.deepEqual(ev.filter((n) => n.measurementBasis === 'exact').map((n) => n.key), ['LARK-31']);
+  assert.ok(ev.some((n) => n.key === 'LARK-5' && n.measurementBasis !== 'exact'));
+  assert.match(after.nextStep, /^LARK-31 meets this claim as stated\. That covers this claim only, not release readiness/);
+  assert.doesNotMatch(after.nextStep, /keep .* linked/i);
+  assert.match(after.sources, /earliest grouped claim/);
+});

@@ -3,7 +3,10 @@
 import { isUntested, quantities, sentences } from '../engine/text.js';
 import { connectionOf } from '../ai/relations.js';
 
-export const PRIORITY = { contradicted: 0, disputed: 1, unsupported: 2, unverified: 3, supported: 4 };
+export const PRIORITY = { contradicted: 0, disputed: 1, unverified: 3, unsupported: 4, supported: 5 };
+// Display order: contradicted, disputed, then anything stated confidently without matching evidence, then
+// the rest. Order only; verdicts are unchanged.
+const tier = (status, gap) => (status === 'contradicted' || status === 'disputed' || status === 'supported' || !gap ? (PRIORITY[status] ?? 9) : 2);
 export const STATUS_LABEL = { contradicted: 'Contradicted', disputed: 'Disputed', unsupported: 'Unsupported', unverified: 'Not verified', supported: 'Supported' };
 const STATING = new Set(['origin', 'repeats', 'strengthens']);
 const RANK = { low: 0, medium: 1, high: 2 };
@@ -50,7 +53,7 @@ function comparison(claim, claimed, m) {
   const u = unitLabel(m.unit, claim.text);
   const within = claimed.bound === 'max' ? m.value <= claimed.value : m.value >= claimed.value;
   const reading = {
-    supported: `Measured ${fmt(m.value)} ${u}, within the claim.`,
+    supported: claimed.bound === 'min' ? `Measured ${fmt(m.value)} ${u}, meets the claimed threshold.` : `Measured ${fmt(m.value)} ${u}, within the claimed limit.`,
     contradicted: `Measured ${fmt(m.value)} ${u}, outside the claimed limit.`,
     unverified: within
       ? `Measured ${fmt(m.value)} ${u}, but the evidence is partial.`
@@ -76,7 +79,10 @@ export function readableReason(reason) {
   if (reason === 'states the opposite (polarity)') return 'States the opposite';
   if (reason === 'from the same test run as the measurement used') return 'From the same test run as the measurement used';
   // Qualified: "same unit (users); subject: platform, nod (from the test description); statistic: p95"
-  const parts = reason.split('; ').map((part) => {
+  // A statistic such as p95 describes latency; it says nothing about a count of users or records.
+  const unit = /^same unit \(([^)]+)\)/.exec(reason)?.[1];
+  const timed = !unit || /^(ms|s|sec|seconds?|minutes?|min|hours?|h)$/i.test(unit);
+  const parts = reason.split('; ').filter((part) => timed || !part.startsWith('statistic: ')).map((part) => {
     if ((m = /^same unit \((.+)\)$/.exec(part))) return `measures ${m[1]}`;
     if ((m = /^subject: .+?(?: \(from the (.+)\))?$/.exec(part))) return m[1] ? `same system (${SOURCE_LABEL[m[1]] ?? m[1]})` : 'same system';
     if ((m = /^statistic: (.+)$/.exec(part))) return `statistic ${m[1]}`;
@@ -92,7 +98,7 @@ function sourcesText(steps) {
   const origins = keys('origin');
   const derived = stating.length - origins.length;
   const parts = [`Stated in ${plural(new Set(stating.map((s) => s.id)).size, 'issue')}`];
-  if (derived > 0) parts[0] += ` (${plural(origins.length, 'original source')}, ${derived} restate${derived === 1 ? 's' : ''} ${origins.length === 1 ? 'it' : 'them'})`;
+  if (derived > 0) parts[0] += ` (${plural(origins.length, 'earliest grouped claim')}, ${derived} restate${derived === 1 ? 's' : ''} ${origins.length === 1 ? 'it' : 'them'})`;
   const disputing = keys('disputes');
   if (disputing.length) parts.push(`disputed by ${list(disputing)}`);
   const evidence = keys('evidence');
@@ -113,14 +119,14 @@ function nextStep(claim, steps, m, claimed) {
       return `Update or withdraw the claim in ${list(stating)}: ${list(evidence)} reports a result against it.${again}`;
     case 'unverified':
       return target && m?.value !== undefined
-        ? `Run a test that reaches ${target} under the conditions the claim states, record the result in a Jira issue and link it to ${latest}. ${m.key} only reached ${fmt(m.value)} ${unitLabel(m.unit, claim.text)}.${again}`
-        : `Test the claim under the conditions it states, record the result in a Jira issue and link it to ${latest}.${again}`;
+        ? `Run a test that reaches ${target} under the conditions the claim states, record the result in a Jira issue and link it to ${latest}, the latest issue stating the claim. ${m.key} only reached ${fmt(m.value)} ${unitLabel(m.unit, claim.text)}.${again}`
+        : `Test the claim under the conditions it states, record the result in a Jira issue and link it to ${latest}, the latest issue stating the claim.${again}`;
     case 'disputed':
       return `Resolve the disagreement between ${origin} and ${list(disputes)}, then record a test or measurement that settles it.${again}`;
     case 'unsupported':
-      return `Record a test or measurement for this claim in Jira and link it to ${latest}, or reword it as an estimate.${again}`;
+      return `Record a test or measurement for this claim in Jira and link it to ${latest}, the latest issue stating the claim, or reword it as an estimate.${again}`;
     default:
-      return `The evidence in ${list(evidence)} meets this claim as stated. That covers this claim only, not release readiness or conditions the test did not include; keep ${list(evidence)} linked to ${origin} and re-audit if either changes.`;
+      return `${m?.basis === 'exact' ? m.key : list(evidence)} meets this claim as stated. That covers this claim only, not release readiness or conditions the test did not include. Re-audit if the claim or the test changes.`;
   }
 }
 
@@ -136,7 +142,9 @@ function validationTask(f, steps, m) {
     `What is needed: ${f.nextStep}`,
     'Acceptance: the result is recorded in this issue, with the system tested, environment, load or input, and outcome, and the issue is linked to the claim.',
   ];
-  return { summary: `Validate: ${f.text.length > 90 ? `${f.text.slice(0, 87)}...` : f.text}`, description: lines.join('\n') };
+  // "Capacity: verified. Platform scales…" -> "Platform scales…": the label prefix repeats what is being validated.
+  const core = f.text.replace(/^[\w ]{1,30}:\s*(?:verified|done|complete|confirmed|tested)\.\s*/i, '').replace(/\.$/, '');
+  return { summary: `Validate: ${core.length > 90 ? `${core.slice(0, 87)}...` : core}`, description: lines.join('\n'), target: stating.at(-1) ?? null };
 }
 
 // How a step relates to the rest of the claim. Citations come from the engine (a written reference, or a
@@ -167,6 +175,8 @@ function finding(claim, byKey, sources) {
       ...base,
       quote: used.length ? s.quote : null,
       measurementBasis: used.some((b) => b.decides) ? 'exact' : used.length ? 'qualified' : 'unknown',
+      // The measured value, for the one-line summary shown by default.
+      value: (({ value, unit } = {}) => (value !== undefined ? `${fmt(value)} ${unitLabel(unit, claim.text)}` : null))(used.find((b) => b.value !== undefined)),
       reason: s.reason ?? used[0]?.reason ?? null,
       reasonText: readableReason(s.reason ?? used[0]?.reason ?? null),
       limitation: limit,
@@ -178,7 +188,7 @@ function finding(claim, byKey, sources) {
     id: claim.id,
     status: claim.status,
     label: STATUS_LABEL[claim.status] ?? claim.status,
-    priority: PRIORITY[claim.status] ?? 9,
+    priority: 0,
     text: claim.text,
     confidence: {
       level: top?.level ?? 'medium',
@@ -198,13 +208,14 @@ function finding(claim, byKey, sources) {
     considered: (claim.considered ?? []).map((c) => ({ ...c, reasonText: readableReason(c.reason) })),
     graph,
   };
+  f.priority = tier(f.status, f.gap);
   return { ...f, task: validationTask(f, steps, m) };
 }
 
 // linkable: the issue keys are real Jira issues on this site (false for the bundled synthetic demo).
 export function buildView(audit, issues, { sources = null, linkable = true } = {}) {
   const byKey = Object.fromEntries(issues.map((i) => [i.key, i]));
-  const findings = audit.claims.map((c) => finding(c, byKey, sources)).sort((a, b) => a.priority - b.priority || Number(b.gap) - Number(a.gap) || b.graph.length - a.graph.length);
+  const findings = audit.claims.map((c) => finding(c, byKey, sources)).sort((a, b) => a.priority - b.priority || b.graph.length - a.graph.length);
   const supported = findings.filter((f) => f.status === 'supported').length;
   return {
     linkable,

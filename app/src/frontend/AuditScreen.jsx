@@ -29,23 +29,16 @@ import {
   barClaimed,
   barMeasured,
   barTrack,
-  calloutStyle,
   detailStyle,
   itemSelectedStyle,
   itemStyle,
   listStyle,
   neutralBoxStyle,
-  nodeExplicitStyle,
-  nodeInferredStyle,
-  segOff,
-  segOn,
   tileStyle,
 } from './styles';
 
 const STATUS_APPEARANCE = { contradicted: 'removed', disputed: 'moved', unsupported: 'default', unverified: 'moved', supported: 'success' };
-const ROLE = { origin: 'Original source', repeats: 'Restates', strengthens: 'Restates, stronger wording', disputes: 'Disputes', evidence: 'Test evidence' };
-const EVIDENCE_LEVEL = { high: ['supported', 3, 'Measured'], medium: ['partial', 2, 'Partly measured'], partial: ['partial', 2, 'Partial'], low: ['low', 0, 'None found'], contradicts: ['contradicts', 3, 'Against the claim'] };
-const CONFIDENCE = { low: 1, medium: 2, high: 3 };
+const ROLE = { origin: 'Earliest grouped claim', repeats: 'Restates', strengthens: 'Stronger', disputes: 'Disputes', evidence: 'Test evidence' };
 const MODE = {
   rules: { label: 'Rule-based', appearance: 'default' },
   'live-ai': { label: 'Live AI result', appearance: 'inprogress' },
@@ -64,11 +57,11 @@ function coverageText(res, view) {
   const at = when && res.mode !== 'recorded-ai' ? ` ${res.mode === 'live-ai' ? 'AI result generated' : 'Audited'} ${new Date(when).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
   const read =
     res.mode === 'rules'
-      ? 'claims were found by the rule-based extractor, which recognizes common claim wording and may miss some'
+      ? 'rule-based extraction, which may miss claims'
       : res.coverage
-        ? `${res.coverage.ai.length} of ${res.coverage.total} issues were read by AI${res.coverage.fallback.length ? `, ${res.coverage.fallback.length} by rules` : ''}; extraction can still miss claims`
-        : 'extraction can miss claims';
-  return `${view.overview.issues} issues read; ${read}. Verdicts weigh each claim against evidence in these issues; they do not judge whether the release is safe.${at}`;
+        ? `${res.coverage.ai.length} of ${res.coverage.total} read by AI${res.coverage.fallback.length ? `, ${res.coverage.fallback.length} by rules` : ''}; extraction may still miss claims`
+        : 'extraction may miss claims';
+  return `${view.overview.issues} issues · ${read}. Verdicts cover each claim, not release safety.${at}`;
 }
 
 const status = (f, bold = false) => (
@@ -86,243 +79,218 @@ const Tile = ({ value, label }) => (
   </Box>
 );
 
-const Meter = ({ on, of = 3, tone }) => (
-  <Inline space="space.050" alignBlock="center">
-    {Array.from({ length: of }, (_, i) => (
-      <Box key={i} xcss={i < on ? segOn[tone] : segOff} />
-    ))}
-  </Inline>
+// Secondary text: smaller and subtler, so the verdict and the action stand out.
+const Subtle = ({ children }) => (
+  <Text size="small" color="color.text.subtle">
+    {children}
+  </Text>
 );
 
-// Echo's core signal: how sure the wording sounds next to what was actually measured.
-const ConfidenceGap = ({ f }) => {
-  const [tone, on, label] = EVIDENCE_LEVEL[f.evidence.level] ?? EVIDENCE_LEVEL.low;
-  const evidenceOn = f.status === 'disputed' ? 0 : on;
+// A collapsed section: a subtle toggle that names what it hides.
+const More = ({ label, children, resetKey }) => {
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [resetKey]);
   return (
     <Stack space="space.100">
-      <Inline space="space.200" alignBlock="center" shouldWrap>
-        <Text>
-          <Strong>Expressed confidence</Strong>
-        </Text>
-        <Meter on={CONFIDENCE[f.confidence.level] ?? 2} tone="confidence" />
-        <Text>
-          {f.confidence.level}
-          {f.confidence.cue ? ` ("${f.confidence.cue}")` : ''}
-          {f.confidence.escalated ? ' · wording grew stronger as it was restated' : ''}
-        </Text>
+      <Inline>
+        <Button appearance="subtle" spacing="compact" onClick={() => setOpen(!open)}>
+          {`${open ? 'Hide' : 'Show'} ${label}`}
+        </Button>
       </Inline>
-      <Inline space="space.200" alignBlock="center" shouldWrap>
-        <Text>
-          <Strong>Evidence</Strong>
-        </Text>
-        <Meter on={evidenceOn} tone={tone} />
-        <Text>{f.status === 'disputed' ? 'None either way; disputed' : label}</Text>
-      </Inline>
-      {f.gap && (
-        <Box xcss={calloutStyle}>
-          <Text>
-            <Strong>Confidence outruns evidence.</Strong> This is stated
-            {f.confidence.escalated ? ' with growing certainty' : ' with certainty'}, but{' '}
-            {f.status === 'contradicted' ? 'the evidence goes against it.' : f.status === 'unverified' ? 'the evidence only partly covers it.' : 'nothing measures it.'}
-          </Text>
-        </Box>
-      )}
+      {open && children}
     </Stack>
   );
 };
 
 const Comparison = ({ c }) => {
   const max = Math.max(c.claimed.value, c.measured.value) || 1;
-  const tone = c.insufficient ? 'insufficient' : c.reading.startsWith('Measured') && c.reading.includes('outside') ? 'contradicted' : 'supported';
-  const bound = c.claimed.bound === 'max' ? 'at most' : c.claimed.bound === 'min' ? 'at least' : '';
+  const tone = c.insufficient ? 'insufficient' : c.reading.includes('outside') ? 'contradicted' : 'supported';
+  const bound = c.claimed.bound === 'max' ? 'at most ' : c.claimed.bound === 'min' ? 'at least ' : '';
   return (
-    <Stack space="space.100">
-      <Heading size="xsmall">Claimed vs measured</Heading>
-      <Stack space="space.050">
-        <Text>
-          Claimed: {bound} {c.claimed.value.toLocaleString('en-US')} {c.unit}
-        </Text>
-        <Box xcss={barTrack}>
-          <Box xcss={barClaimed(c.claimed.value / max)} />
-        </Box>
-        <Text>
-          Measured in {c.measured.key}: {c.measured.value.toLocaleString('en-US')} {c.unit}
-        </Text>
-        <Box xcss={barTrack}>
-          <Box xcss={barMeasured[tone](c.measured.value / max)} />
-        </Box>
-      </Stack>
-      <Text>{c.reading}</Text>
+    <Stack space="space.050">
+      <Subtle>
+        Claimed: {bound}
+        {c.claimed.value.toLocaleString('en-US')} {c.unit}
+      </Subtle>
+      <Box xcss={barTrack}>
+        <Box xcss={barClaimed(c.claimed.value / max)} />
+      </Box>
+      <Subtle>
+        Measured in {c.measured.key}: {c.measured.value.toLocaleString('en-US')} {c.unit}
+      </Subtle>
+      <Box xcss={barTrack}>
+        <Box xcss={barMeasured[tone](c.measured.value / max)} />
+      </Box>
     </Stack>
   );
 };
 
 const relationText = (relations) =>
   relations
-    .map((r) => (r.kind === 'link' ? `Jira link to ${r.keys.join(', ')}` : r.kind === 'mention' ? `References ${r.keys.join(', ')} in its text` : 'Similar wording only (no link or reference, so who copied whom is unknown)'))
+    .map((r) => (r.kind === 'link' ? `Jira link to ${r.keys.join(', ')}` : r.kind === 'mention' ? `cites ${r.keys.join(', ')}` : 'similar wording only'))
     .join(' · ');
-const isInferred = (n) => n.relations.length > 0 && n.relations.every((r) => r.kind === 'inferred');
 
-// One issue in the claim's history: key, role and title on one line, then only what explains its role.
-const Node = ({ n, details, linkable }) => (
-  <Box xcss={isInferred(n) ? nodeInferredStyle : nodeExplicitStyle}>
-    <Stack space="space.050">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <IssueKey issueKey={n.key} linkable={linkable} />
-        <Lozenge appearance={n.role === 'disputes' ? 'removed' : n.role === 'evidence' ? 'success' : n.role === 'strengthens' ? 'moved' : 'default'}>
-          {ROLE[n.role] ?? n.role}
-        </Lozenge>
-        <Text>{n.title}</Text>
-        {details && n.source && <Lozenge>{n.source === 'ai' ? 'Read by AI' : 'Read by rules'}</Lozenge>}
-      </Inline>
-      {n.role === 'evidence' ? (
-        <Stack space="space.050">
-          {n.quote ? (
-            <Text>
-              <Em>&quot;{n.quote}&quot;</Em>
-              {n.measurementBasis === 'exact' ? ' (decides the verdict)' : ''}
-            </Text>
-          ) : (
-            <Text>Related issue. No statement in it qualified as evidence for this claim.</Text>
-          )}
-          {n.reasonText && <Text>Why it counts: {n.reasonText}</Text>}
-          {n.limitation && <Text>Limit: &quot;{n.limitation}&quot;</Text>}
-          {details && n.otherNote && <Text>Other note in this issue: &quot;{n.otherNote}&quot;</Text>}
+// What to do next, with the Jira issue to act in and a copyable draft. Echo never creates issues itself.
+const NextStep = ({ f, linkable }) => (
+  <Box xcss={neutralBoxStyle}>
+    <Stack space="space.100">
+      <Text>
+        <Strong>Next step: </Strong>
+        {f.nextStep}
+      </Text>
+      {f.task && (
+        <Stack space="space.100">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            {f.task.target && <IssueKey issueKey={f.task.target} linkable={linkable} asButton />}
+          </Inline>
+          <More label="draft validation task" resetKey={f.id}>
+            <Subtle>A draft to copy into a new Jira issue. Echo has not created anything.</Subtle>
+            <TextArea isReadOnly resize="vertical" minimumRows={6} value={`${f.task.summary}\n\n${f.task.description}`} />
+          </More>
         </Stack>
-      ) : (
-        details && (
-          <Text>
-            <Em>&quot;{n.quote}&quot;</Em>
-            {n.certainty ? ` · certainty ${n.certainty.level}${n.certainty.cue ? ` ("${n.certainty.cue}")` : ''}` : ''}
-          </Text>
-        )
       )}
-      {details && n.relations.length > 0 && <Text>{relationText(n.relations)}</Text>}
     </Stack>
   </Box>
 );
 
-// Stacked lanes, so nothing overflows sideways. Stating issues keep the engine's order (creation date).
-const Provenance = ({ f, details, linkable }) => {
-  const stating = f.graph.filter((n) => ['origin', 'repeats', 'strengthens'].includes(n.role));
-  const against = f.graph.filter((n) => n.role === 'disputes');
+// Evidence: what decides the verdict first, then earlier or partial results. Quotes and reasons on demand.
+const Evidence = ({ f, linkable }) => {
   const evidence = f.graph.filter((n) => n.role === 'evidence');
+  const deciding = evidence.filter((n) => n.measurementBasis === 'exact');
+  const other = evidence.filter((n) => n.measurementBasis !== 'exact');
+  const row = (n) => (
+    <Inline key={`e-${n.key}`} space="space.100" alignBlock="center" shouldWrap>
+      <IssueKey issueKey={n.key} linkable={linkable} />
+      <Text>{n.title}</Text>
+      {n.value && <Text weight="medium">{n.value}</Text>}
+    </Inline>
+  );
   return (
     <Stack space="space.150">
-      <Heading size="xsmall">Where the claim appears</Heading>
-      <Stack space="space.075">
-        {stating.map((n) => (
-          <Node key={`${n.key}-${n.role}`} n={n} details={details} linkable={linkable} />
-        ))}
-      </Stack>
-      {against.length > 0 && (
+      <Heading size="xsmall">Evidence</Heading>
+      {deciding.length > 0 && (
         <Stack space="space.075">
-          <Heading size="xsmall">Disputed by</Heading>
-          {against.map((n) => (
-            <Node key={`${n.key}-d`} n={n} details={details} linkable={linkable} />
+          <Subtle>{f.status === 'contradicted' ? 'Against the claim' : 'Decides the verdict'}</Subtle>
+          {deciding.map(row)}
+          {deciding.filter((n) => n.limitation).map((n) => (
+            <Text key={`l-${n.key}`}>Limit stated in {n.key}: &quot;{n.limitation}&quot;</Text>
           ))}
         </Stack>
       )}
-      <Stack space="space.075">
-        <Heading size="xsmall">Test and measurement evidence</Heading>
-        {evidence.length ? evidence.map((n) => <Node key={`${n.key}-e`} n={n} details={details} linkable={linkable} />) : <Text>None found.</Text>}
-      </Stack>
-      <Text>
-        <Em>Solid border: explicit Jira link or issue reference. Dashed: grouped by similar wording only. Without a link or reference, Echo cannot tell which issue copied which; the order shown is creation date.</Em>
-      </Text>
+      {other.length > 0 && (
+        <Stack space="space.075">
+          <Subtle>{deciding.length ? 'Earlier or partial evidence (context, not deciding)' : 'Related, not deciding'}</Subtle>
+          {other.map(row)}
+        </Stack>
+      )}
+      {!evidence.length && <Text>No test or measurement found for this claim.</Text>}
+      {evidence.length > 0 && (
+        <More label="exact quotes and reasons" resetKey={f.id}>
+          {evidence.map((n) => (
+            <Stack key={`q-${n.key}`} space="space.025">
+              <Inline space="space.100" alignBlock="center">
+                <IssueKey issueKey={n.key} linkable={linkable} />
+                {n.quote ? (
+                  <Text>
+                    <Em>&quot;{n.quote}&quot;</Em>
+                  </Text>
+                ) : (
+                  <Text>No statement in it qualified.</Text>
+                )}
+              </Inline>
+              {n.reasonText && <Subtle>Why it counts: {n.reasonText}</Subtle>}
+              {n.otherNote && <Subtle>Other note: &quot;{n.otherNote}&quot;</Subtle>}
+              {n.relations.length > 0 && <Subtle>{relationText(n.relations)}</Subtle>}
+            </Stack>
+          ))}
+        </More>
+      )}
     </Stack>
   );
 };
 
-// Rejected candidates, with the engine's reason in plain words.
-const Considered = ({ items, linkable }) => {
-  const [open, setOpen] = useState(false);
-  if (!items.length) return null;
+// How the claim spread: an ordered sequence, one line per issue, with its certainty.
+const Spread = ({ f, linkable }) => {
+  const stating = f.graph.filter((n) => ['origin', 'repeats', 'strengthens'].includes(n.role));
+  const against = f.graph.filter((n) => n.role === 'disputes');
+  const line = (n, i) => (
+    <Inline key={`s-${n.key}-${n.role}`} space="space.100" alignBlock="center" shouldWrap>
+      <Text color="color.text.subtle">{i === null ? '–' : `${i + 1}.`}</Text>
+      <IssueKey issueKey={n.key} linkable={linkable} />
+      <Text>{n.title}</Text>
+      <Lozenge appearance={n.role === 'disputes' ? 'removed' : n.role === 'strengthens' ? 'moved' : 'default'}>{ROLE[n.role] ?? n.role}</Lozenge>
+      {n.certainty && <Subtle>certainty {n.certainty.level}</Subtle>}
+    </Inline>
+  );
   return (
-    <Stack space="space.075">
-      <Inline>
-        <Button appearance="subtle" onClick={() => setOpen(!open)}>
-          {`${open ? 'Hide' : 'Show'} considered, not counted (${items.length})`}
-        </Button>
-      </Inline>
-      {open &&
-        items.map((c, i) => (
-          <Stack key={`c${i}`} space="space.025">
-            <Inline space="space.100" alignBlock="center" shouldWrap>
-              <IssueKey issueKey={c.key} linkable={linkable} />
+    <Stack space="space.150">
+      <Heading size="xsmall">How the claim spread</Heading>
+      <Stack space="space.075">{stating.map((n, i) => line(n, i))}</Stack>
+      {against.length > 0 && (
+        <Stack space="space.075">
+          <Subtle>Disputed by</Subtle>
+          {against.map((n) => line(n, null))}
+        </Stack>
+      )}
+      <Subtle>In order of creation. Issues are grouped by similar wording unless linked or cited, so the order does not prove who copied whom.</Subtle>
+      <More label="quotes and links" resetKey={f.id}>
+        {[...stating, ...against].map((n) => (
+          <Stack key={`d-${n.key}-${n.role}`} space="space.025">
+            <Inline space="space.100" alignBlock="center">
+              <IssueKey issueKey={n.key} linkable={linkable} />
               <Text>
-                <Em>&quot;{c.statement}&quot;</Em>
+                <Em>&quot;{n.quote}&quot;</Em>
               </Text>
             </Inline>
-            <Text>Not counted: {c.reasonText ?? c.reason}.</Text>
+            <Subtle>
+              {[n.certainty?.cue && `wording: "${n.certainty.cue}"`, n.relations.length ? relationText(n.relations) : 'no link or reference', n.source && (n.source === 'ai' ? 'read by AI' : 'read by rules')]
+                .filter(Boolean)
+                .join(' · ')}
+            </Subtle>
           </Stack>
         ))}
+      </More>
     </Stack>
   );
 };
 
-// What to do next, a Jira issue to act in, and a validation task to paste into a new issue.
-// Echo never creates issues itself.
-const NextStep = ({ f, linkable }) => {
-  const [showTask, setShowTask] = useState(false);
-  const target = [...f.graph].reverse().find((n) => ['origin', 'repeats', 'strengthens'].includes(n.role))?.key;
-  return (
-    <Box xcss={neutralBoxStyle}>
-      <Stack space="space.100">
-        <Text>
-          <Strong>Next step: </Strong>
-          {f.nextStep}
-        </Text>
-        {f.task && (
-          <Inline space="space.100" alignBlock="center" shouldWrap>
-            {linkable && target && (
-              <Text>
-                Open <IssueKey issueKey={target} linkable /> to link new evidence.
-              </Text>
-            )}
-            <Button appearance="subtle" onClick={() => setShowTask(!showTask)}>
-              {showTask ? 'Hide validation task' : 'Draft a validation task'}
-            </Button>
+// Rejected candidates, collapsed by default.
+const Considered = ({ f, linkable }) =>
+  f.considered.length > 0 && (
+    <More label={`considered, not counted (${f.considered.length})`} resetKey={f.id}>
+      {f.considered.map((c, i) => (
+        <Stack key={`c${i}`} space="space.025">
+          <Inline space="space.100" alignBlock="center">
+            <IssueKey issueKey={c.key} linkable={linkable} />
+            <Text>
+              <Em>&quot;{c.statement}&quot;</Em>
+            </Text>
           </Inline>
-        )}
-        {showTask && f.task && (
-          <Stack space="space.050">
-            <Text>Copy this into a new Jira issue. Echo does not create issues.</Text>
-            <TextArea isReadOnly resize="vertical" value={`${f.task.summary}\n\n${f.task.description}`} />
-          </Stack>
-        )}
-      </Stack>
-    </Box>
+          <Subtle>Not counted: {c.reasonText ?? c.reason}.</Subtle>
+        </Stack>
+      ))}
+    </More>
   );
-};
 
-const Detail = ({ f, linkable }) => {
-  const [details, setDetails] = useState(false);
-  useEffect(() => setDetails(false), [f.id]);
-  return (
-    <Stack space="space.200">
-      <Stack space="space.100">
-        <Inline space="space.100" alignBlock="center" shouldWrap>
-          {status(f, true)}
-          {f.negative && <Lozenge>Negative claim</Lozenge>}
-        </Inline>
-        <Heading size="small">{f.text}</Heading>
-        <Text>{f.evidence.note}</Text>
-      </Stack>
-      {f.comparison && <Comparison c={f.comparison} />}
-      <NextStep f={f} linkable={linkable} />
-      <ConfidenceGap f={f} />
-      <Provenance f={f} details={details} linkable={linkable} />
-      <Considered items={f.considered} linkable={linkable} />
-      <Text>{f.sources}</Text>
-      <Inline>
-        <Button appearance="subtle" onClick={() => setDetails(!details)}>
-          {details ? 'Hide quotes and links' : 'Show quotes and links'}
-        </Button>
+// Verdict, claim, why, how far off, what to do — then the supporting detail.
+const Detail = ({ f, linkable }) => (
+  <Stack space="space.300">
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        {status(f, true)}
+        {f.gap && <Lozenge appearance="moved">Confident, unproven</Lozenge>}
+        {f.confidence.escalated && <Subtle>wording grew more certain as it was restated</Subtle>}
       </Inline>
+      <Heading size="small">{f.text}</Heading>
+      <Text>{f.comparison?.reading ?? f.evidence.note}</Text>
+      {f.comparison && <Comparison c={f.comparison} />}
     </Stack>
-  );
-};
+    <NextStep f={f} linkable={linkable} />
+    <Evidence f={f} linkable={linkable} />
+    <Spread f={f} linkable={linkable} />
+    <Considered f={f} linkable={linkable} />
+  </Stack>
+);
 
 const AuditDetails = ({ res, onClose }) => (
   <Modal onClose={onClose} width="large">
@@ -432,10 +400,12 @@ const AuditScreen = ({ res, onReaudit = null, reauditing = false, onShowRules = 
           </Button>
         </Inline>
       </Inline>
-      <Text>{coverageText(res, view)}</Text>
+      <Text size="small" color="color.text.subtle">
+        {coverageText(res, view)}
+      </Text>
       {res.mode === 'live-ai' && (
-        <Text>
-          <Em>This AI result is as of the time above. Re-audit refreshes the rule-based result; use Refresh in the AI panel to update this one.</Em>
+        <Text size="small" color="color.text.subtle">
+          This AI result is as of the time above. Re-audit refreshes the rule-based result; use Refresh in the AI panel to update this one.
         </Text>
       )}
       {res.mode === 'recorded-ai' && (

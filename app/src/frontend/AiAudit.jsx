@@ -66,7 +66,11 @@ const LiveAiAudit = ({ project, onResult }) => {
   // Where AI is off (every installation but the developer's), the audit workspace already says the result is
   // rule-based; one short line explains why.
   if (!estimate.ok || !estimate.enabled) {
-    return <Text>{estimate.reason ?? 'AI-enhanced audit is not available right now, so this audit uses the rule-based engine, which may miss some claims.'}</Text>;
+    return (
+      <Text size="small" color="color.text.subtle">
+        {estimate.reason ?? 'AI-enhanced audit is not available right now. Rule-based extraction may miss claims that AI would find.'}
+      </Text>
+    );
   }
   const { plan } = estimate;
   const running = job?.status === 'running';
