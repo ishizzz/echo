@@ -1,0 +1,34 @@
+// An issue key that opens the real Jira issue in a new tab. Keys from the bundled synthetic demo are not
+// Jira issues on this site, so they are shown as plain text and marked as samples.
+import React, { useEffect, useState } from 'react';
+import { Code, Link, Text } from '@forge/react';
+import { router } from '@forge/bridge';
+
+const urls = new Map();
+
+const IssueKey = ({ issueKey, linkable }) => {
+  const [href, setHref] = useState(linkable ? (urls.get(issueKey) ?? null) : null);
+  useEffect(() => {
+    if (!linkable || href) return;
+    router
+      .getUrl({ target: 'issue', issueKey })
+      .then((url) => {
+        if (!url) return;
+        urls.set(issueKey, url.toString());
+        setHref(url.toString());
+      })
+      .catch(() => {});
+  }, [issueKey, linkable]);
+
+  if (!linkable) return <Code>{issueKey} (sample)</Code>;
+  if (!href) return <Code>{issueKey}</Code>;
+  return (
+    <Text>
+      <Link href={href} openNewTab>
+        {issueKey}
+      </Link>
+    </Text>
+  );
+};
+
+export default IssueKey;

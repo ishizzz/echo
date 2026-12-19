@@ -1,14 +1,14 @@
-// AI-enhanced audit: the live, paid and gated run. Results use the same audit screen, labelled as live AI.
+// AI-enhanced audit: the live, paid and gated run. This panel holds only the controls; the result is shown in
+// the same audit workspace as the rule-based audit, labelled as a live AI result.
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Heading, Inline, LoadingButton, ProgressBar, SectionMessage, Stack, Strong, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import AuditScreen from './AuditScreen';
 
 const usd = (n) => `$${n.toFixed(2)}`;
 
 const POLL_MS = 4000;
 
-const LiveAiAudit = ({ project }) => {
+const LiveAiAudit = ({ project, onResult }) => {
   const [estimate, setEstimate] = useState(null);
   const [job, setJob] = useState(null);
   const [result, setResult] = useState(null);
@@ -29,7 +29,10 @@ const LiveAiAudit = ({ project }) => {
   const loadResult = async (jobId) => {
     const res = await invoke('aiAuditResult', { ...payload, jobId });
     invoke('aiAuditEstimate', payload).then(setEstimate, () => {});
-    if (res.ok) setResult(res);
+    if (res.ok) {
+      setResult(res);
+      onResult(res);
+    }
     else setError(res.error?.message ?? 'Could not load the AI audit.');
   };
 
@@ -59,20 +62,18 @@ const LiveAiAudit = ({ project }) => {
     }
   };
 
-  if (!estimate) return <Text>Checking whether AI-enhanced audit is available…</Text>;
+  if (!estimate) return null;
+  // Where AI is off (every installation but the developer's), the audit workspace already says the result is
+  // rule-based; one short line explains why.
   if (!estimate.ok || !estimate.enabled) {
-    return (
-      <SectionMessage appearance="information" title="AI-enhanced audit">
-        <Text>{estimate.reason ?? 'AI-enhanced audit is not available right now. The audit above was completed by the rule-based engine and may miss some claims.'}</Text>
-      </SectionMessage>
-    );
+    return <Text>{estimate.reason ?? 'AI-enhanced audit is not available right now, so this audit uses the rule-based engine, which may miss some claims.'}</Text>;
   }
   const { plan } = estimate;
   const running = job?.status === 'running';
 
   return (
     <Stack space="space.200">
-      <Heading size="small">AI-enhanced audit (Claude Sonnet via Forge LLMs)</Heading>
+      <Heading size="xsmall">AI-enhanced audit (Claude Sonnet via Forge LLMs)</Heading>
       <Text>
         {plan.calls} issue{plan.calls === 1 ? '' : 's'} to send, {plan.cached} already analyzed (no cost)
         {plan.skipped ? `, ${plan.skipped} over this audit's limit (run again to continue)` : ''}. Maximum cost{' '}
@@ -92,9 +93,8 @@ const LiveAiAudit = ({ project }) => {
           </Text>
         </Stack>
       )}
-      {job?.status === 'stalled' && <SectionMessage appearance="warning" title="The AI job stopped early"><Text>Unprocessed issues use rules below.</Text></SectionMessage>}
+      {job?.status === 'stalled' && <SectionMessage appearance="warning" title="The AI job stopped early"><Text>Issues it did not reach were read by the rule-based extractor.</Text></SectionMessage>}
       {error && <SectionMessage appearance="error" title="AI audit"><Text>{error}</Text></SectionMessage>}
-      {result && <AuditScreen key={result.generatedAt} res={result} />}
     </Stack>
   );
 };

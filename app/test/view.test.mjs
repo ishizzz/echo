@@ -94,3 +94,30 @@ test('counts, order and relations come from the audit, not fixed values', () => 
   assert.equal(contradicted.measurement.failure, true);
   assert.ok(contradicted.graph.find((g) => g.role === 'evidence').quote);
 });
+
+// Stage 4: the Larkspur investigate → act → re-audit loop, as the display model presents it.
+test('Larkspur: readable reasons, a specific next step and a validation task, then Supported after the follow-up', async () => {
+  const { demoAudit } = await import('../../scripts/demo-audit.mjs');
+  const platform = (v) => v.findings.find((f) => /^Capacity: verified\. Platform scales/.test(f.text));
+  const before = platform(demoAudit().view);
+  assert.equal(before.label, 'Not verified');
+  const lark6 = before.considered.find((c) => c.key === 'LARK-6');
+  assert.match(lark6.reasonText, /^Its test report says the system in this claim was not part of the test: "The Larkspur application was not part of this test\."$/);
+  assert.doesNotMatch(lark6.reasonText, /larkspur,|application,/);
+  assert.match(lark6.reason, /was not part of the test/);
+  const lark5 = before.graph.find((n) => n.key === 'LARK-5');
+  assert.match(lark5.reasonText, /same system \(named in its test description\)/);
+  assert.match(before.nextStep, /reaches at least 50,000 users.*LARK-5 only reached 30,000 users.*Re-audit/);
+  assert.match(before.task.description, /Current evidence: LARK-5/);
+  assert.match(before.task.summary, /^Validate: /);
+
+  const after = platform(demoAudit({ followup: true }).view);
+  assert.equal(after.label, 'Supported');
+  assert.equal(after.measurement.key, 'LARK-31');
+  assert.equal(after.task, null);
+});
+
+test('recorded demo keys are not linkable; live audits are', () => {
+  assert.equal(recordedAudit('release-readiness').view.linkable, false);
+  assert.equal(view('release-readiness').linkable, true);
+});

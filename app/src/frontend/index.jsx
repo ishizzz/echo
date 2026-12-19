@@ -9,13 +9,14 @@ import { panelStyle } from './styles';
 const App = () => {
   // The Developer tab is shown only to the allowed account; every developer resolver checks again on the server.
   const [dev, setDev] = useState(false);
+  const [tab, setTab] = useState(0);
   useEffect(() => {
     invoke('devAccess').then((r) => setDev(Boolean(r?.allowed)), () => setDev(false));
   }, []);
 
   return (
     <Stack space="space.200">
-      <Tabs id="echo-modes">
+      <Tabs id="echo-modes" selected={tab} onChange={setTab}>
         <TabList>
           <Tab>Live audit</Tab>
           <Tab>Explore demo</Tab>
@@ -23,7 +24,7 @@ const App = () => {
         </TabList>
         <TabPanel>
           <Box xcss={panelStyle}>
-            <LiveIssues />
+            <LiveIssues openDemo={() => setTab(1)} />
           </Box>
         </TabPanel>
         <TabPanel>

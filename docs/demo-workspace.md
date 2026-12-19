@@ -60,7 +60,7 @@ node scripts/import-sample.mjs --project LARK --dataset data/demo/release-2.4.js
 
 1. **Run the audit.** The 50,000-user capacity claim should be **Not verified**: the only platform load test (LARK-5) reached 30,000 users.
 2. **Add the follow-up evidence.** Create one Task in LARK using the summary and description from `release-2.4-followup.txt`, and link it as "relates to" LARK-30. Or run the script with `--followup --apply`.
-3. **Run the audit again.** Echo recomputes the verdict from the new evidence.
+3. **Select Re-audit.** Echo reads the project again and recomputes the verdict from the new evidence. The claim you had open stays selected.
 
 Step 2 adds evidence only. Nothing in the dataset or engine is switched for the demo.
 

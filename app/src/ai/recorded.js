@@ -37,6 +37,6 @@ export function recordedAudit(scenario) {
     promptVersion: RECORDED_RUN.promptVersion,
     coverage: { total: issues.length, ai, fallback, complete: !fallback.length },
     audit,
-    view: buildView(audit, issues, { sources: (key) => (ai.includes(key) ? 'ai' : 'rules') }),
+    view: buildView(audit, issues, { sources: (key) => (ai.includes(key) ? 'ai' : 'rules'), linkable: false }),
   };
 }

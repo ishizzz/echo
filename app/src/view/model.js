@@ -60,6 +60,32 @@ function comparison(claim, claimed, m) {
   return { claimed: { value: claimed.value, bound: claimed.bound }, measured: { value: m.value, key: m.key }, unit: u, insufficient: claim.status === 'unverified' && !within, reading };
 }
 
+// The engine's qualification reasons, reworded for people. The reasoning is unchanged; only stemmed word
+// lists ("application, larkspur") and internal phrasing are replaced. The raw reason is kept alongside.
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+const SOURCE_LABEL = { 'test description': 'named in its test description', 'issue summary': 'named in its issue summary' };
+export function readableReason(reason) {
+  if (!reason) return reason;
+  let m;
+  if ((m = /^its test report says .+ was not part of the test: "(.+)"$/.exec(reason))) return `Its test report says the system in this claim was not part of the test: "${m[1]}"`;
+  if ((m = /^measured in a test of something else(?: \(from the [^)]+\))?: "(.+)"$/.exec(reason))) return `Measures a different system: "${m[1]}"`;
+  if ((m = /^it is unclear which system was measured: "(.+)"$/.exec(reason))) return `Unclear which system was measured: "${m[1]}"`;
+  if (/^about \S+, not /.test(reason) || reason === 'about a different subject') return 'About a different subject than the claim';
+  if (reason === 'same unit, but nothing ties it to the claim') return 'Same unit, but nothing ties it to this claim';
+  if (reason === 'a result about something only loosely related') return 'A result about something only loosely related';
+  if (reason === 'states the opposite (polarity)') return 'States the opposite';
+  if (reason === 'from the same test run as the measurement used') return 'From the same test run as the measurement used';
+  // Qualified: "same unit (users); subject: platform, nod (from the test description); statistic: p95"
+  const parts = reason.split('; ').map((part) => {
+    if ((m = /^same unit \((.+)\)$/.exec(part))) return `measures ${m[1]}`;
+    if ((m = /^subject: .+?(?: \(from the (.+)\))?$/.exec(part))) return m[1] ? `same system (${SOURCE_LABEL[m[1]] ?? m[1]})` : 'same system';
+    if ((m = /^statistic: (.+)$/.exec(part))) return `statistic ${m[1]}`;
+    if ((m = /^scope: (.+)$/.exec(part))) return `scope: ${m[1]}`;
+    return part;
+  });
+  return cap(parts.join(' · '));
+}
+
 function sourcesText(steps) {
   const stating = steps.filter((s) => STATING.has(s.role));
   const keys = (role) => [...new Set(steps.filter((s) => s.role === role).map((s) => s.id))];
@@ -74,23 +100,43 @@ function sourcesText(steps) {
   return `${parts.join('; ')}.`;
 }
 
-function nextStep(claim, steps, m) {
+function nextStep(claim, steps, m, claimed) {
   const stating = [...new Set(steps.filter((s) => STATING.has(s.role)).map((s) => s.id))];
   const origin = steps.find((s) => s.role === 'origin')?.id ?? stating[0];
+  const latest = stating.at(-1) ?? origin;
   const evidence = [...new Set(steps.filter((s) => s.role === 'evidence').map((s) => s.id))];
   const disputes = [...new Set(steps.filter((s) => s.role === 'disputes').map((s) => s.id))];
+  const target = claimed ? `${claimed.bound === 'max' ? 'at most ' : claimed.bound === 'min' ? 'at least ' : ''}${fmt(claimed.value)} ${unitLabel(claimed.unit, claim.text)}` : null;
+  const again = ' Then select Re-audit.';
   switch (claim.status) {
     case 'contradicted':
-      return `Update or withdraw the claim in ${list(stating)}; ${list(evidence)} reports a result against it.`;
+      return `Update or withdraw the claim in ${list(stating)}: ${list(evidence)} reports a result against it.${again}`;
     case 'unverified':
-      return `Test under the conditions the claim states and link the result to ${origin}.${m?.basis !== 'unknown' && m ? ` Current evidence (${m.key}) is partial.` : ''}`;
+      return target && m?.value !== undefined
+        ? `Run a test that reaches ${target} under the conditions the claim states, record the result in a Jira issue and link it to ${latest}. ${m.key} only reached ${fmt(m.value)} ${unitLabel(m.unit, claim.text)}.${again}`
+        : `Test the claim under the conditions it states, record the result in a Jira issue and link it to ${latest}.${again}`;
     case 'disputed':
-      return `Resolve the disagreement between ${origin} and ${list(disputes)}, then measure it.`;
+      return `Resolve the disagreement between ${origin} and ${list(disputes)}, then record a test or measurement that settles it.${again}`;
     case 'unsupported':
-      return `Measure or test this and link the result to ${origin}, or label it as an estimate.`;
+      return `Record a test or measurement for this claim in Jira and link it to ${latest}, or reword it as an estimate.${again}`;
     default:
       return `No action needed. Keep ${list(evidence)} linked to ${origin}.`;
   }
+}
+
+// A validation task the user can paste into a new Jira issue. Echo never creates it itself.
+function validationTask(f, steps, m) {
+  if (f.status === 'supported') return null;
+  const stating = [...new Set(steps.filter((s) => STATING.has(s.role)).map((s) => s.id))];
+  const lines = [
+    `Claim: "${f.text}"`,
+    `Stated in: ${list(stating)}`,
+    `Echo verdict: ${f.label}. ${f.evidence.note}`,
+    ...(m?.basis === 'exact' ? [`Current evidence: ${m.key}, "${m.sentence}"`] : []),
+    `What is needed: ${f.nextStep}`,
+    'Acceptance: the result is recorded in this issue, with the system tested, environment, load or input, and outcome, and the issue is linked to the claim.',
+  ];
+  return { summary: `Validate: ${f.text.length > 90 ? `${f.text.slice(0, 87)}...` : f.text}`, description: lines.join('\n') };
 }
 
 // How a step relates to the rest of the claim. Citations come from the engine (a written reference, or a
@@ -122,12 +168,13 @@ function finding(claim, byKey, sources) {
       quote: used.length ? s.quote : null,
       measurementBasis: used.some((b) => b.decides) ? 'exact' : used.length ? 'qualified' : 'unknown',
       reason: s.reason ?? used[0]?.reason ?? null,
+      reasonText: readableReason(s.reason ?? used[0]?.reason ?? null),
       limitation: limit,
       otherNote: otherNotes(byKey[s.id], limit)[0] ?? null,
     };
   });
 
-  return {
+  const f = {
     id: claim.id,
     status: claim.status,
     label: STATUS_LABEL[claim.status] ?? claim.status,
@@ -145,19 +192,22 @@ function finding(claim, byKey, sources) {
     sources: sourcesText(steps),
     measurement: m,
     comparison: comparison(claim, claimed, m),
-    nextStep: nextStep(claim, steps, m),
+    nextStep: nextStep(claim, steps, m, claimed),
     negative: Boolean(claim.negative),
     // Candidates the engine looked at and rejected, with why (e.g. a different scope or statistic).
-    considered: claim.considered ?? [],
+    considered: (claim.considered ?? []).map((c) => ({ ...c, reasonText: readableReason(c.reason) })),
     graph,
   };
+  return { ...f, task: validationTask(f, steps, m) };
 }
 
-export function buildView(audit, issues, { sources = null } = {}) {
+// linkable: the issue keys are real Jira issues on this site (false for the bundled synthetic demo).
+export function buildView(audit, issues, { sources = null, linkable = true } = {}) {
   const byKey = Object.fromEntries(issues.map((i) => [i.key, i]));
   const findings = audit.claims.map((c) => finding(c, byKey, sources)).sort((a, b) => a.priority - b.priority || Number(b.gap) - Number(a.gap) || b.graph.length - a.graph.length);
   const supported = findings.filter((f) => f.status === 'supported').length;
   return {
+    linkable,
     overview: {
       issues: audit.stats.issues,
       claims: findings.length,
