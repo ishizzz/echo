@@ -63,7 +63,7 @@ const LiveAiAudit = ({ project }) => {
   if (!estimate.ok || !estimate.enabled) {
     return (
       <SectionMessage appearance="information" title="AI-enhanced audit">
-        <Text>{estimate.reason ?? 'AI-enhanced audit is not available right now. The results above come from the rule-based engine.'}</Text>
+        <Text>{estimate.reason ?? 'AI-enhanced audit is not available right now. The audit above was completed by the rule-based engine and may miss some claims.'}</Text>
       </SectionMessage>
     );
   }
