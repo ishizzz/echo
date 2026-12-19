@@ -197,3 +197,49 @@ test('a scope the claim itself states is still enforced, even when its source is
   assert.equal(c.status, 'unverified');
   assert.match(c.dimensions.empirical.note, /staging, but the claim is about production/);
 });
+
+// Error rates and other metric names: a measurement, not a failed test.
+const CAPACITY = 'The cluster handles at least 50,000 concurrent users.';
+const loadTest = (capacityClaim, result, re = /50,000/) => claimOf([issue('LT-1', 'Capacity', capacityClaim), issue('LT-2', 'Cluster load test results', result)], re);
+
+test('a passing capacity test that reports a low error rate supports the claim', () => {
+  const c = loadTest(CAPACITY, 'Cluster load test passed: 60,000 concurrent users with error rate 0.1%.');
+  assert.equal(c.status, 'supported');
+  assert.equal(c.basis.find((b) => b.decides).value, 60000);
+});
+
+test('duration and error rate in a capacity result do not turn it into a failure', () => {
+  const c = loadTest(CAPACITY, 'Cluster load test in the test environment: 60,000 concurrent users sustained for 30 minutes, error rate 0.1%.');
+  assert.equal(c.status, 'supported');
+});
+
+test('an error rate with no threshold or outcome is a measurement with no outcome, not a pass', () => {
+  const c = loadTest(CAPACITY, 'Cluster load test in the test environment: 60,000 concurrent users sustained for 30 minutes, error rate 0.1%.');
+  assert.equal(c.basis.find((b) => b.decides).outcome, null);
+});
+
+test('an explicitly exceeded error-rate threshold is a failure, even in a run reported as passed', () => {
+  const errorClaim = 'Checkout error rate stays below 1% at peak load.';
+  const failed = loadTest(errorClaim, 'Checkout load test: error rate 2.4% at peak load, above the 1% threshold.', /error rate/);
+  assert.equal(failed.status, 'contradicted');
+  const passedButBreached = loadTest(CAPACITY, 'Cluster load test passed at 60,000 concurrent users, but the error rate of 2.4% exceeded the 1% threshold.');
+  assert.equal(passedButBreached.status, 'unverified');
+  assert.match(passedButBreached.dimensions.empirical.note, /breached an acceptance limit/);
+  const held = loadTest(CAPACITY, 'Cluster load test: 60,000 concurrent users, error rate 0.4%, did not exceed the 1% threshold.');
+  assert.equal(held.status, 'supported');
+});
+
+test('measurements in one report keep their own outcomes', () => {
+  const report = 'Checkout load test: p95 latency 180 ms, throughput 6,000 rps, error rate 0.2%.';
+  assert.equal(loadTest('Checkout p95 latency is under 200 ms.', report, /latency/).status, 'supported');
+  assert.equal(loadTest('Checkout throughput is at least 5,000 rps.', report, /throughput/).status, 'supported');
+  // A breach on the error rate does not contradict the latency claim, and does not let the run verify it either.
+  const breached = loadTest('Checkout p95 latency is under 200 ms.', 'Checkout load test: p95 latency 180 ms, error rate 2.4%, above the 1% threshold.', /latency/);
+  assert.equal(breached.status, 'unverified');
+});
+
+test('genuine failures remain failures', () => {
+  assert.equal(loadTest(CAPACITY, 'Cluster load test failed at 42,000 concurrent users: 12% of requests returned errors.').status, 'contradicted');
+  assert.equal(loadTest(CAPACITY, 'Cluster load test at 60,000 concurrent users: 37 errors during the run.').status, 'contradicted');
+  assert.equal(loadTest(CAPACITY, 'Cluster load test failed: error rate 12% at 60,000 concurrent users.').status, 'contradicted');
+});

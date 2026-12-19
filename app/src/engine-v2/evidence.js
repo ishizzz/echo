@@ -10,6 +10,10 @@ const phrase = ({ bound, strict, value, unit }) =>
 const RATE_UNITS = new Set(['percent']);
 
 // The strictest claimed number per unit and direction (as in v1).
+// A failure counts against a claim unless it is a breached limit on a metric the claim does not state.
+export const failsFor = (units, statement) =>
+  statement.outcome === 'fail' && (!statement.failOn || !units.length || statement.failOn.some((u) => units.includes(u)));
+
 export function claimedQuantities(assertions) {
   const out = {};
   for (const a of assertions) {
@@ -69,6 +73,7 @@ function checkQuantity(claim, measurements) {
 export function evaluateEvidence({ assertions, qualified, rejected }) {
   const basisOf = (list, decides) => list.map((q) => ({ ...item(null, q), decides }));
   const nearest = rejected[0];
+  const units = [...new Set(claimedQuantities(assertions).map((q) => q.unit))];
   const outOfScope = rejected.filter((r) => r.outOfScope);
   if (!qualified.length && outOfScope.length) {
     const r = outOfScope[0];
@@ -81,14 +86,14 @@ export function evaluateEvidence({ assertions, qualified, rejected }) {
 
   const negative = qualified.filter((q) => q.use === 'negative-test');
   if (negative.length) {
-    const failed = negative.find((q) => q.statement.outcome === 'fail');
+    const failed = negative.find((q) => failsFor(units, q.statement));
     if (failed) return { status: 'contradicted', level: 'contradicts', note: `${failed.statement.key} reports: "${failed.statement.text}"`, basis: basisOf([failed], true) };
     const p = negative[0];
     return { status: 'supported', level: 'high', note: `${p.statement.key} tests this directly: "${p.statement.text}"`, basis: basisOf(negative, true) };
   }
 
   // A relevant failure contradicts, even when other runs passed (mixed results are not support).
-  const failure = qualified.findLast((q) => q.statement.outcome === 'fail');
+  const failure = qualified.findLast((q) => failsFor(units, q.statement));
   if (failure) {
     return { status: 'contradicted', level: 'contradicts', note: `${failure.statement.key} reports: "${failure.statement.text}"`, basis: basisOf([failure], true) };
   }
@@ -99,15 +104,18 @@ export function evaluateEvidence({ assertions, qualified, rejected }) {
   if (violated) return { status: 'contradicted', level: 'contradicts', note: violated.note, basis: violated.basis };
 
   const retried = qualified.find((q) => q.statement.outcome === 'recovered');
+  // A run that breached its limit on another metric neither contradicts this claim nor supports it.
+  const breached = qualified.find((q) => q.statement.outcome === 'fail' && !failsFor(units, q.statement));
   const gaps = checks.filter((c) => c.result !== 'supported');
-  if (gaps.length || retried) {
+  if (gaps.length || retried || breached) {
     const notes = gaps.map((g) => g.note);
     if (retried) notes.push(`${retried.statement.key} reports a failure that was retried: "${retried.statement.text}"`);
+    if (breached) notes.push(`${breached.statement.key} breached an acceptance limit in the same run, so it cannot verify the claim: "${breached.statement.text}"`);
     return {
       status: 'unverified',
       level: gaps.some((g) => g.result === 'partial') ? 'partial' : 'low',
       note: notes.join(' '),
-      basis: [...gaps.flatMap((g) => g.basis), ...(retried ? basisOf([retried], true) : [])],
+      basis: [...gaps.flatMap((g) => g.basis), ...(retried ? basisOf([retried], true) : []), ...(breached ? basisOf([breached], true) : [])],
     };
   }
 
