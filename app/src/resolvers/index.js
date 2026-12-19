@@ -6,6 +6,7 @@ import { chat } from '@forge/llm';
 import { kvs } from '@forge/kvs';
 import { evalStatus, heldoutState, initBudget, killSwitch, runEvalCall } from '../eval/runner.js';
 import { selfTest } from '../eval/selftest.js';
+import { withRuntimeEnvironment } from '../eval/environment.js';
 import { Queue } from '@forge/events';
 import { QUEUE, aiAuditResult, jobStatus, liveGate, planAudit, startAudit } from '../ai/audit.js';
 import { recordedAudit, recordedScenarioList } from '../ai/recorded.js';
@@ -79,7 +80,7 @@ resolver.define('auditProject', async ({ payload }) => {
 
 // Dev-only LLM evaluation on bundled synthetic issues. The only place the paid model is reachable;
 // every gate and the spend ceiling are enforced in eval/runner.js. Never touches Jira data.
-const evalDeps = (context) => ({ env: process.env, context, store: kvs });
+const evalDeps = (context) => ({ env: process.env, context: withRuntimeEnvironment(context), store: kvs });
 resolver.define('llmEvalStatus', ({ context }) => evalStatus(evalDeps(context)));
 resolver.define('llmEvalCall', ({ payload, context }) => runEvalCall(payload, { ...evalDeps(context), chat }));
 resolver.define('llmBudgetInit', ({ context }) => initBudget(evalDeps(context)));
@@ -90,7 +91,7 @@ resolver.define('llmSelfTest', ({ context }) => selfTest({ ...evalDeps(context),
 
 // AI-enhanced audit. Issues are always read as the current user, so Jira permissions apply to
 // estimates, jobs and cached results alike. Paid calls run only in the background job (ai/consumer.js).
-const aiDeps = (context) => ({ env: process.env, context, store: kvs });
+const aiDeps = (context) => ({ env: process.env, context: withRuntimeEnvironment(context), store: kvs });
 const withIssues = async (payload, fn) => {
   const projectId = projectIdOf(payload);
   if (!projectId) return NO_PROJECT;
@@ -109,7 +110,7 @@ const aiReason = (context, reason) => (isDeveloper(context) ? reason : AI_UNAVAI
 
 resolver.define('aiAuditEstimate', ({ payload, context }) =>
   withIssues(payload, async (projectId, issues) => {
-    const g = liveGate(process.env, context, projectId);
+    const g = liveGate(process.env, withRuntimeEnvironment(context), projectId);
     if (!g.ok) return { ok: true, enabled: false, reason: aiReason(context, g.reason) };
     const off = await killed(kvs, process.env).catch(() => 'Kill switch state unknown.');
     if (off) return { ok: true, enabled: false, reason: aiReason(context, `Paid calls are switched off: ${off}`) };
@@ -128,7 +129,7 @@ resolver.define('aiAuditStatus', ({ payload }) => jobStatus(payload?.jobId, { st
 
 resolver.define('aiAuditResult', ({ payload, context }) =>
   withIssues(payload, (projectId, issues, truncated) => {
-    const g = liveGate(process.env, context, projectId);
+    const g = liveGate(process.env, withRuntimeEnvironment(context), projectId);
     if (!g.ok) return { ok: false, error: { message: aiReason(context, g.reason) } };
     const scope = String(payload?.projectName ?? 'Selected project').slice(0, 100);
     const jobId = /^[\w-]{1,40}$/.test(payload?.jobId ?? '') ? payload.jobId : null;

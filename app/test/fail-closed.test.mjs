@@ -55,3 +55,24 @@ test('a paid call without an initialized ledger refuses, even if a gate were byp
   assert.ok(r.refused);
   assert.equal(c.count(), 0);
 });
+
+test('a missing or unknown environment type is refused, even with every developer variable set', async () => {
+  const { withRuntimeEnvironment } = await import('../src/eval/environment.js');
+  const dev = { accountId: 'acc-1', installContext: 'install-1' };
+  assert.equal(gate(DEV_VARS, { ...dev, environmentType: 'DEVELOPMENT' }).ok, true);
+  for (const environmentType of [undefined, null, '', 'development', 'STAGING', 'PRODUCTION', 'UNKNOWN']) {
+    assert.equal(gate(DEV_VARS, { ...dev, environmentType }).ok, false, `environmentType ${environmentType}`);
+    assert.equal(liveGate(DEV_VARS, { ...dev, environmentType }, '100').ok, false);
+  }
+  // The type comes from the Forge runtime, never from the request. Outside Forge it is unavailable (null),
+  // so a request claiming DEVELOPMENT is still refused, and nothing reaches the queue or the model.
+  const forged = withRuntimeEnvironment({ ...dev, environmentType: 'DEVELOPMENT' });
+  assert.equal(forged.environmentType, null);
+  assert.equal(gate(DEV_VARS, forged).ok, false);
+  const q = queue();
+  const c = chat();
+  const s = store();
+  assert.equal((await startAudit({ projectId: '100', issues: [issue], store: s, env: DEV_VARS, context: forged, queue: q })).ok, false);
+  assert.equal(q.events.length, 0);
+  assert.equal(c.count(), 0);
+});

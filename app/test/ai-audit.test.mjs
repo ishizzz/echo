@@ -9,7 +9,8 @@ import { TOOL_NAME } from '../src/llm/tool.js';
 
 const ENV = { ECHO_LLM_EVAL: 'on', ECHO_LLM_EVAL_ACCOUNT: 'acc-1', ECHO_LLM_EVAL_INSTALL: 'install-1', ECHO_LLM_LIVE: 'on', ECHO_LLM_LIVE_PROJECTS: '100' };
 const CONTEXT = { accountId: 'acc-1', installContext: 'install-1', environmentType: 'DEVELOPMENT' };
-const WORKER = { installContext: 'install-1' }; // consumers have no user
+// Consumers have no user; the environment type is the Forge runtime's (see eval/environment.js).
+const WORKER = { installContext: 'install-1', environmentType: 'DEVELOPMENT' };
 
 function memoryStore() {
   const data = new Map();
@@ -251,4 +252,14 @@ test('provenance connections separate Jira links, key mentions and inferred matc
   assert.deepEqual(connectionOf('P-1', ids, byKey), [{ kind: 'link', keys: ['P-2'] }]);
   assert.deepEqual(connectionOf('P-2', ids, byKey), [{ kind: 'link', keys: ['P-1'] }, { kind: 'mention', keys: ['P-3'] }]);
   assert.deepEqual(connectionOf('P-4', ids, byKey), [{ kind: 'inferred', keys: [] }]);
+});
+
+test('a worker event without a development environment type falls back to rules and never calls the model', async () => {
+  const store = memoryStore();
+  const queue = fakeQueue();
+  const f = fakeChat();
+  const { jobId } = await startAudit({ projectId: '100', issues: [issue(1)], store, env: ENV, context: CONTEXT, queue });
+  await drain(queue, { store, env: ENV, context: { installContext: 'install-1' }, chat: f.chat });
+  assert.equal(f.count(), 0);
+  assert.equal((await store.get(`ai-job:${jobId}:r:0`)).status, 'rules');
 });

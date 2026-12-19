@@ -24,7 +24,8 @@ export function gate(env, context) {
   if (!context.installContext || env.ECHO_LLM_EVAL_INSTALL !== context.installContext) {
     return { ok: false, reason: 'Paid calls are not allowed on this installation.' };
   }
-  if (context.environmentType && context.environmentType !== 'DEVELOPMENT') {
+  // Fails closed: a missing or unknown environment type is treated as not development.
+  if (context.environmentType !== 'DEVELOPMENT') {
     return { ok: false, reason: 'Paid calls are only allowed in the development environment.' };
   }
   return { ok: true };
