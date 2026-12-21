@@ -1,5 +1,7 @@
 # Engine v2: bounded improvement plan (proposal, not implemented)
 
+> **Status (December 19, 2026):** implemented. Engine v2 is the evidence engine behind all three execution paths in 2.1.0. This plan is kept as written; for results see [evaluation.md](evaluation.md), and for the current design see [architecture.md](architecture.md).
+
 v1 (`freeze-sonnet-hybrid-v1`) and the original held-out results (`heldout-p1-results`, bb78328) stay unchanged. The held-out set is now **exposed development data**. Numbers on it below are diagnostics, not independent performance.
 
 ## Approach

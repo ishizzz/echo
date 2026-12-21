@@ -1,5 +1,7 @@
 # Dependency audit (Dec 19, 2026)
 
+> **Status (December 19, 2026):** the runtime-exposure notes below come from a manual review of Echo's source and the installed packages. They are not a formal reachability analysis, so the advisories should be treated as open until the Forge SDK is upgraded.
+
 `npm audit --omit=dev` in `app/`: 18 advisories (9 high, 9 moderate, 0 critical). All are transitive through Forge SDK packages. Echo's own code imports none of the affected packages. No upgrades were made.
 
 | Package | Severity | Path | Issue |
@@ -13,13 +15,13 @@ The remaining entries (@atlaskit/*, @forge/*, cheerio) are flagged only because 
 
 ## Runtime exposure
 
-- **Backend (resolver, queue consumer):** `@forge/api` and `@forge/events` reference `@forge/manifest` only in TypeScript declarations (`out/api/*.d.ts`), with no runtime `require`. cheerio, css-what and glob are not loaded when Echo runs.
+- **Backend (resolver, queue consumer):** `@forge/api` and `@forge/events` reference `@forge/manifest` only in TypeScript declarations (`out/api/*.d.ts`), with no runtime `require`. We found no code path that loads cheerio, css-what or glob when Echo runs.
 - **Frontend (UI Kit):** Echo uses `invoke` from `@forge/bridge` and UI Kit components from `@forge/react`. It renders no rich-text editor, no ADF, no HTML and no Markdown. Issue text is shown only as plain `Text` content.
 - **Issue descriptions:** `src/jira/normalize.js` converts ADF to plain text with its own code and imports nothing.
 - **Advisory conditions not met:** the prosemirror-view XSS needs an editor view parsing attacker HTML, and the markdown-it DoS needs Markdown rendering. Echo's code paths do neither.
 - **Dev-only:** glob 7 via eslint is a lint tool and is not deployed.
 
-Residual risk is low. It would change if a future version of Echo renders rich text or Markdown.
+Based on this review, we expect the residual risk to be low. It would change if a future version of Echo renders rich text or Markdown.
 
 ## Why the upgrades are deferred
 

@@ -1,5 +1,7 @@
 # LLM extraction with Forge LLMs
 
+> **Status (December 19, 2026):** historical design note, kept as written. Models have since been called: the development evaluation, the held-out run (48 calls) and a controlled live test. The current design is in [architecture.md](architecture.md) and the results are in [evaluation.md](evaluation.md).
+
 Status: v4.0.0, with the `llm` module and `storage:app`, is deployed to development. **No model has been called yet.**
 
 ## Design

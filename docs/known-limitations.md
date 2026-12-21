@@ -52,3 +52,5 @@ The AI extractor is meant to cover these cases; the rule-based audit is a fallba
 
 - **Disclaimer sentences extracted as claims.** Notices in issue text, such as the demo data's synthetic-result disclaimer, can be extracted as claims and audited. They are false positives. Extraction is frozen, so this is not fixed; review such findings by hand.
 - **Test scope versus production scope.** Echo checks that a measurement is about the same system and the same quantity as the claim. It does not check that the test environment matches the deployment the claim is about. For example, a load test on a 6-node perf environment counts as evidence for a claim about the 12-node production cluster. A verdict can be Supported while the test conditions still differ from production; the next step and the validation task ask for a test "under the conditions the claim states", but the verdict itself does not flag the difference.
+
+Related: [architecture.md](architecture.md), [evaluation.md](evaluation.md).

@@ -1,5 +1,7 @@
 # Sample data
 
+> **Status (December 19, 2026):** this 10-issue sample is the original development scenario. The main demo is now the 31-issue Larkspur release in [demo-workspace.md](demo-workspace.md), which uses the same importer.
+
 `data/sample/release-readiness.json` is a synthetic Release 2.4 scenario: 10 issues, 7 links.
 Test results and the incident are labeled `SYNTHETIC SAMPLE` and every description ends with a synthetic-data notice.
 

@@ -87,3 +87,5 @@ These are computed from `text`, so every extractor gets the same treatment:
 - `targets[]` and `negated[]`: listed, not audited.
 - `statements[]`: every structured claim. Only returned with `{ includeStatements: true }`.
 - `stats`: the counts, including `invalid`.
+
+Related: [architecture.md](architecture.md), [evaluation.md](evaluation.md).

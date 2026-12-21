@@ -1,5 +1,7 @@
 # AI-assisted extraction: options
 
+> **Status (December 19, 2026):** decision record, kept as written. Option A (Forge LLMs) was chosen; it is used only on the developer's development installation. See [architecture.md](architecture.md).
+
 Goal: an LLM fills in the [Claim schema](claim-schema.md), quoting its source exactly. It never assigns verdicts. Grouping, provenance and verdicts stay deterministic.
 
 Checked against Atlassian docs on 2026-12-13. The Codegeist rules page refused automated access, so the hackathon points come from secondary sources and must be confirmed on the official rules.

@@ -1,5 +1,7 @@
 # Next phase: independent evaluation and product integration
 
+> **Status (December 19, 2026):** historical plan, kept as written. Phase 1 (the independent held-out evaluation) ran as `heldout-p1`, at an estimated $0.4388 for one Sonnet pass. The product work shipped in 2.1.0. See [evaluation.md](evaluation.md) and [release-notes-v2.1.0.md](release-notes-v2.1.0.md).
+
 Frozen at tag `freeze-sonnet-hybrid-v1` (commit 8891236). Frozen components: the extract-v2 prompt and tool schema, `llm/hybrid.js`, the grouping thresholds (0.45 / 0.2), the evidence and verdict logic, Sonnet 5.5 with a 2,000-token output cap. None of these change during the held-out evaluation.
 
 ## Phase 1: independent evaluation
